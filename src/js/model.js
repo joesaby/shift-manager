@@ -413,6 +413,11 @@ export const canDoOn = (p, rid, d) => {
 };
 export const qualCount = (p) => personRoleIds(p.id).length;
 
+/* H2: a newly created role starts with everyone ticked as qualified; the manager unticks the few who cannot do it. */
+export function qualifyEveryone(rid) {
+  D().people.forEach((p) => setQual(p.id, rid, true));
+}
+
 export function setQual(pid, rid, on) {
   const i = D().personRoles.findIndex((pr) => pr.personId === pid && pr.roleId === rid);
   if (on && i < 0) D().personRoles.push({ personId: pid, roleId: rid });
