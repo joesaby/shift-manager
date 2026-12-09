@@ -4,7 +4,7 @@ import {
   roleOfPersonOnDay, rosterDays, rolesForDay, unitName, stationName, vacatedEssential,
   findHistoryIndexForStart, history, upsertHistoryEntry, snapshotBlockForHistory,
   historicRosterModel, personById, canEditHistory, canDeleteHistory, historyStart, loadHistoryForEdit,
-  isFilesRole, isMultiRole, dutyAwayNote, rolesInListOrder, borrowedPeople, activePeopleBySurname, overtimeDaysOf
+  isFilesRole, isMultiRole, dutyAwayNote, notesForDay, cleanNotes, rolesInListOrder, borrowedPeople, activePeopleBySurname, overtimeDaysOf
 } from "./model.js";
 import { LOGO_DATA_URI } from "../assets/logo.js";
 import { getSessionUser, logAudit } from "./audit.js";
@@ -116,7 +116,8 @@ export function buildDayBrief(d) {
     day: day || { label: "", shift: "", iso: "" },
     unitName: unitName(),
     rows,
-    away
+    away,
+    notes: (day ? notesForDay(d) : []).map((n) => n.text)
   };
 }
 
@@ -191,9 +192,13 @@ export function dayBriefHTML(brief) {
   ).join("") + (brief.away || []).map((a) =>
     `<tr><td class="p-2 whitespace-nowrap" style="background:${SBG[a.status] || "#EEEEEE"};color:#1f2937">${esc(a.note || a.status)}</td><td class="p-2 whitespace-nowrap">${esc(a.personName)}</td><td class="numcol numcol-e">${esc(a.employeeNo || "")}</td><td class="numcol numcol-s">${esc(a.shoulderNo || "")}</td></tr>`
   ).join("");
+  const notes = (brief.notes || []).length
+    ? `<div class="day-brief-notes mt-4"><div class="text-sm font-semibold mb-1">Notes</div><ul class="text-sm list-disc pl-5">${brief.notes.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`
+    : "";
   return `<div id="printArea" class="bg-white text-black border border-base-300 rounded-box p-6 shadow-sm day-brief">
     ${header}
     <div class="printScroll"><table class="rota day-brief-table"><thead>${head}</thead><tbody>${rows}</tbody></table></div>
+    ${notes}
   </div>`;
 }
 
@@ -228,7 +233,11 @@ export function isRosterUnsaved() {
   if (!block().generatedAt) return false;
   const saved = savedSnapForCurrentBlock();
   if (!saved) return true;
-  return snapCompareKey(buildSnapshot()) !== snapCompareKey(saved);
+  if (snapCompareKey(buildSnapshot()) !== snapCompareKey(saved)) return true;
+  /* H82: shift notes are not on the printed roster, but a note added or removed since the last save is still unsaved. */
+  const i = findHistoryIndexForStart(block().startDate);
+  const key = (n) => JSON.stringify(cleanNotes(n).map((x) => x.date + "|" + x.text).sort());
+  return i >= 0 && key(block().notes) !== key(history()[i].notes);
 }
 
 /** Upsert log for current block, audit line, touch. */

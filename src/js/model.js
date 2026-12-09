@@ -64,7 +64,8 @@ export function emptyData() {
         spareNotes: [],
         borrowed: [],
         holidays: [],
-        overtime: {}
+        overtime: {},
+        notes: []
       },
       history: []
     },
@@ -227,6 +228,8 @@ function normalizeV2(d) {
   /* H79 / H80: ticked bank-holiday dates, and per team member the dates on overtime for this block (additive). */
   if (!Array.isArray(c.holidays)) c.holidays = [];
   c.overtime = overtimeMap(c.overtime, c.startDate, (c.shifts && c.shifts.length) || 4);
+  /* H82: shift notes (additive). */
+  c.notes = cleanNotes(c.notes);
   /* H37: spare notes / HVB deprecated — always clear on open. */
   c.spareNotes = [];
   if (c.generatedAt === undefined) c.generatedAt = c.assignments.length ? new Date().toISOString() : null;
@@ -374,6 +377,27 @@ export function setStatus(pid, d, label) {
     if (i >= 0) rows.splice(i, 1);
   } else if (i >= 0) { rows[i].statusId = statusId; if (statusId !== "duty_away") delete rows[i].note; }
   else rows.push({ date, personId: pid, statusId });
+}
+
+/* H82: shift notes — `blocks.current.notes[] = { id, date: "YYYY-MM-DD", text }`. Screen + briefing sheet only; never on the printed roster. */
+export const NOTE_MAX = 500;
+export function cleanNotes(raw) {
+  return (Array.isArray(raw) ? raw : [])
+    .filter((n) => n && typeof n.date === "string" && n.date && String(n.text || "").trim())
+    .map((n) => ({ id: n.id || uid(), date: n.date, text: String(n.text).trim().slice(0, NOTE_MAX) }));
+}
+export const notesForDay = (d) => (block().notes || []).filter((n) => n.date === dateOf(d));
+export function addNote(date, text) {
+  const t = String(text || "").trim().slice(0, NOTE_MAX);
+  const b = block();
+  if (!t || !b.shifts.some((_, d) => dateOf(d) === date)) return false;
+  if (!Array.isArray(b.notes)) b.notes = [];
+  b.notes.push({ id: uid(), date, text: t });
+  return true;
+}
+export function deleteNote(id) {
+  const b = block();
+  b.notes = (b.notes || []).filter((n) => n.id !== id);
 }
 
 /** Typed description for a Duty away day (attendance row `note`); "" for any other status. Still counts as Duty away. */
@@ -761,6 +785,7 @@ export function snapshotBlockForHistory(snap) {
     borrowed: (b.borrowed || []).map((p) => ({ ...p })),
     holidays: (b.holidays || []).slice(),
     overtime: overtimeMap(b.overtime, b.startDate, b.shifts.length),
+    notes: cleanNotes(b.notes),
     spareNotes: [],
     snap,
     records: snap.records
@@ -810,6 +835,7 @@ export function loadHistoryForEdit(id) {
   c.borrowed = (h.borrowed || []).map((p) => ({ ...p }));
   c.holidays = (h.holidays || []).slice();
   c.overtime = overtimeMap(h.overtime, historyStart(h), h.shifts.length);
+  c.notes = cleanNotes(h.notes);
   c.generatedAt = h.savedAt || new Date().toISOString();
   c.stale = false;
   c.spareNotes = [];

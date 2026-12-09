@@ -4,7 +4,8 @@ import {
   D, block, hasRoster, isStale, roleColor,
   personById, isPresent, qual, roleOfPerson, rosterDays, vacatedEssential, openRolesForDay, unassignedReason,
   unitName, activePeople, statusCountsForDay, canRegenerate, isFilesRole, lastFilesDate,
-  addBorrowed, removeBorrowed, setOvertime, setOvertimeDay, overtimeDaysOf, overtimeTickDates
+  addBorrowed, removeBorrowed, setOvertime, setOvertimeDay, overtimeDaysOf, overtimeTickDates,
+  addNote, deleteNote, dayLabels
 } from "../model.js";
 import { buildSnapshot, overtimeLabel, saveRoster as persistRoster, isRosterUnsaved, printFitStyle, buildDayBrief, dayBriefHTML, headerBlock, shiftLabel } from "../snapshot.js";
 import { generate as generateRoster, swapPeople, assignRoleToPerson, assignParkedRole, unassignPerson, canTakeParkedRole, canDropPersonOnPerson } from "../generator.js";
@@ -107,7 +108,13 @@ export function vRos() {
   /* H59: outside the sticky/clipped day header so Print day is always visible. */
   const dayPrintBar = `<div class="no-print day-print-bar" role="group" aria-label="Print day briefing"><span class="day-print-bar-label">Briefing sheet</span>${snap.days.map((d, i) =>
     `<button type="button" class="btn btn-sm btn-outline btn-primary day-print-btn" data-act="printDay" data-d="${i}" title="Print ${esc(d.label)} sorted by role">Print ${esc(d.label)}</button>`
-  ).join("")}</div>`;
+  ).join("")}<button type="button" class="btn btn-sm btn-outline day-note-btn" data-act="openNote" title="Add a note to a shift — shown on that day's briefing sheet, not on the printed roster">Create note</button></div>`;
+  /* H82: shift notes (screen only here; they print at the bottom of that day's briefing sheet). */
+  const notesList = (block().notes || []).length
+    ? `<div class="no-print shift-notes" aria-label="Shift notes"><div class="text-xs font-semibold uppercase opacity-60 mb-1">Shift notes (briefing sheet only)</div>${snap.days.map((day, i) => (block().notes || []).filter((n) => n.date === day.iso).map((n) =>
+      `<div class="shift-note"><span class="text-xs opacity-70 whitespace-nowrap">${esc(day.label)} · ${esc(shiftLabel(day.shift))}</span><span class="shift-note-text">${esc(n.text)}</span><button type="button" class="btn btn-ghost btn-xs" data-act="delNote" data-id="${esc(n.id)}" aria-label="Delete this note" title="Delete this note">×</button></div>`
+    ).join("")).join("")}</div>`
+    : "";
 
   const parkingRow = `<tr class="unalloc-row parking-row no-print"><td class="p-2 text-xs font-semibold stickycol"><span class="opacity-70">Parking lot</span></td><td class="numcol p-1" colspan="2"></td>${snap.days.map((day, d) => {
     const items = vacatedEssential(d);
@@ -187,6 +194,7 @@ export function vRos() {
     ${unfBits.length ? `<div role="alert" class="alert alert-error no-print roster-alert"><span>Unfilled essential — ${esc(unfBits.join(" · "))}</span></div>` : ""}
     ${hint}
     ${dayPrintBar}
+    ${notesList}
     <div class="overflow-x-auto">
       <div id="printArea" class="bg-white text-black border border-base-300 rounded-box p-2 shadow-sm min-w-[40rem]" style="${printFitStyle(snap.people.length)}">
         <div class="print-only">${headerHTML(snap)}</div>
@@ -340,6 +348,18 @@ export const actions = {
   toggleTally: (a) => toggleTallyLabel(a.l),
   togglePrintBorders: () => setPrintBorders(!printBorders()),
   closeSel: () => { S.ui.sel = null; },
+  openNote: () => { S.ui.noteDlg = { d: 0 }; },
+  closeNote: () => { S.ui.noteDlg = null; },
+  saveNote: () => {
+    const dateEl = document.getElementById("noteDate"); const textEl = document.getElementById("noteText");
+    const text = textEl ? textEl.value.trim() : "";
+    if (!text) { toast("Type the note first."); return; }
+    if (!addNote(dateEl ? dateEl.value : "", text)) { toast("That note could not be saved."); return; }
+    S.ui.noteDlg = null;
+    logAudit("NOTE_ADDED", dateEl ? dateEl.value : "");
+    touch();
+  },
+  delNote: (a) => { deleteNote(a.id); logAudit("NOTE_DELETED", ""); touch(); },
   assign: (a) => { assignRoleToPerson(+a.d, a.r, a.p || null); S.ui.sel = null; }
 };
 
