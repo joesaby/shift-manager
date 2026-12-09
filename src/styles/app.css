@@ -270,3 +270,8 @@ tr.row-moved>td{animation:rowflash 1.4s ease-out}
   body.print-day-brief #printArea.day-brief .rota td,
   body.print-day-brief #printArea.day-brief .rota th{padding:4px 8px!important;font-size:11px!important}
 }
+
+/* H82: shift notes list on Roster (screen only) */
+.shift-notes{margin:0 0 .75rem;padding:.5rem .75rem;border:1px solid oklch(var(--bc)/.2);border-radius:var(--rounded-box,.5rem);background:oklch(var(--b1))}
+.shift-note{display:flex;align-items:center;gap:.5rem;padding:.125rem 0;font-size:.875rem}
+.shift-note-text{flex:1;min-width:0;overflow-wrap:anywhere}

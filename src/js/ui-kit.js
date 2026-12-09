@@ -138,6 +138,19 @@ export function vBulk() {
    <div class="modal-action"><button class="btn" data-act="closeBulk">Cancel</button><button class="btn btn-primary" data-act="doBulk">Add</button></div></div><div class="modal-backdrop" data-act="closeBulk"></div></dialog>`;
 }
 
+/* H82: "Create note" dialog — pick a day in the block, type the note. */
+export function vNote() {
+  if (!S.ui.noteDlg) return "";
+  const opts = dayLabels().map((d, i) => `<option value="${esc(d.iso)}"${i === (S.ui.noteDlg.d || 0) ? " selected" : ""}>${esc(d.label)} · ${esc(d.shift)}</option>`).join("");
+  return `<dialog class="modal modal-open"><div class="modal-box"><h3 class="text-lg font-semibold">Create note</h3>
+   <p class="text-sm opacity-70 mb-2">For example, who covered a role for an hour or two. It prints at the bottom of that day's briefing sheet, not on the roster.</p>
+   <label class="text-sm font-semibold" for="noteDate">Shift</label>
+   <select id="noteDate" class="select select-bordered w-full mb-2">${opts}</select>
+   <label class="text-sm font-semibold" for="noteText">Note</label>
+   <textarea id="noteText" class="textarea textarea-bordered w-full h-32" maxlength="500" placeholder="e.g. Ann covered Escort 14:00 to 15:30"></textarea>
+   <div class="modal-action"><button class="btn" data-act="closeNote">Cancel</button><button class="btn btn-primary" data-act="saveNote">Save note</button></div></div><div class="modal-backdrop" data-act="closeNote"></div></dialog>`;
+}
+
 export function vConfirm() {
   const c = S.ui.confirm; if (!c) return "";
   return `<dialog class="modal modal-open"><div class="modal-box"><h3 class="text-lg font-semibold">${esc(c.title)}</h3><p class="py-3">${esc(c.text)}</p>
