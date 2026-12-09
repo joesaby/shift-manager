@@ -2,7 +2,7 @@ import { esc, fmtLong } from "../util.js";
 import { S } from "../state.js";
 import {
   currentMonthKey, dutyPivot, sortPivotRows, nextPivotSort,
-  statsRange, personReport, personById, unitName
+  statsRange, personReport, personById, unitName, roleHistory, rolesInListOrder, roleById
 } from "../model.js";
 import { ph } from "../ui-kit.js";
 import { LOGO_DATA_URI } from "../../assets/logo.js";
@@ -84,6 +84,31 @@ function vPersonReport(pid, range) {
 const LEAVE = ["Annual leave", "Sick leave"];
 const DEFAULT_SORT = { key: "duties", dir: "desc" };
 
+/** H84: pick a role, see who did it over the previous N shifts (screen only). */
+function vRoleHistory() {
+  const roles = rolesInListOrder();
+  if (!roles.length) return "";
+  const sel = S.ui.roleHist || {};
+  const rid = roleById(sel.rid) ? sel.rid : roles[0].id;
+  const n = Math.max(1, Math.min(500, Math.floor(+sel.n) || 30));
+  const h = roleHistory(rid, n);
+  const opts = roles.map((r) => `<option value="${esc(r.id)}"${r.id === rid ? " selected" : ""}>${esc(r.name)}</option>`).join("");
+  const shiftRows = h.shifts.map((s) => `<tr><td class="whitespace-nowrap">${esc(fmtLong(s.date))}${s.shift ? " · " + esc(s.shift) : ""}</td><td>${s.people.length ? esc(s.people.join(", ")) : '<span class="opacity-50">nobody</span>'}</td></tr>`).join("");
+  const peopleRows = h.people.map((x) => `<tr><td class="whitespace-nowrap">${esc(x.person.name)}</td>${x.n ? `<td class="pivot-n font-semibold">${x.n}</td>` : '<td class="pivot-n pivot-zero">·</td>'}<td class="whitespace-nowrap">${x.last ? esc(fmtLong(x.last)) : '<span class="opacity-50">never in the records</span>'}</td></tr>`).join("");
+  return `<div class="card bg-base-100 shadow-sm border border-base-300 no-print"><div class="card-body p-4">
+    <h2 class="font-semibold">Role history</h2>
+    <p class="text-sm opacity-70">Pick a role to see who did it over the previous shifts, including people who did not. Counts only days the person was Present, up to today.</p>
+    <div class="flex flex-wrap items-end gap-2">
+      <label class="form-control"><span class="label-text text-xs mb-1">Role</span><select class="select select-bordered select-sm" data-ch="roleHistRole" aria-label="Role">${opts}</select></label>
+      <label class="form-control"><span class="label-text text-xs mb-1">Previous shifts</span><input type="number" min="1" max="500" class="input input-bordered input-sm role-hist-n" value="${n}" data-ch="roleHistN" aria-label="Number of previous shifts"></label>
+    </div>
+    <div class="role-hist-grid">
+      <div class="role-hist-scroll"><table class="table table-sm"><thead><tr><th>Shift</th><th>Who</th></tr></thead><tbody>${shiftRows || '<tr><td colspan="2" class="opacity-70">No shifts recorded yet.</td></tr>'}</tbody></table></div>
+      <div class="role-hist-scroll"><table class="table table-sm"><thead><tr><th>Person</th><th class="pivot-n">Times in these ${h.shifts.length} shifts</th><th>Last did it</th></tr></thead><tbody>${peopleRows || '<tr><td colspan="3" class="opacity-70">Nobody is ticked as qualified for this role.</td></tr>'}</tbody></table></div>
+    </div>
+  </div></div>`;
+}
+
 export function vStats() {
   if (!S.ui.statsSort) S.ui.statsSort = { ...DEFAULT_SORT };
   const range = statsRange(S.ui.statsFrom, S.ui.statsTo);
@@ -146,7 +171,8 @@ export function vStats() {
           <tbody>${body ? body + totalRow : '<tr><td colspan="' + (pivot.roles.length + 4) + '" class="opacity-70 p-4">No duties in this period.</td></tr>'}</tbody>
         </table>
       </div>
-    </div>`;
+    </div>
+    ${vRoleHistory()}`;
 }
 
 export const actions = {
@@ -163,6 +189,8 @@ export const actions = {
 
 /* Date edits are screen state only (see main.js: not a data change). An empty box means "default". */
 export const changes = {
+  roleHistRole: (v) => { S.ui.roleHist = { ...(S.ui.roleHist || {}), rid: v }; },
+  roleHistN: (v) => { S.ui.roleHist = { ...(S.ui.roleHist || {}), n: v }; },
   statsFrom: (v) => { S.ui.statsFrom = v || null; },
   statsTo: (v) => { S.ui.statsTo = v || null; }
 };

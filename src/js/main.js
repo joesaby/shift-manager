@@ -1,6 +1,6 @@
 import { esc, revealDelta, edgeScrollSpeed } from "./util.js";
 import { S, setRenderer, loadLocal, wireFileInput, applyLoaded, tryLoadMockData, touch, setOnDataChanged, toast } from "./state.js";
-import { shell, vSelModal, vBulk, vNote, vConfirm, vNamePrompt, printBorders } from "./ui-kit.js";
+import { shell, vSelModal, vBulk, vNote, vSuggest, vConfirm, vNamePrompt, printBorders } from "./ui-kit.js";
 import { tryRestoreWorkspace, hasWorkspace, readWorkspaceData, writeWorkspaceData } from "./workspace.js";
 import { logAudit } from "./audit.js";
 import { isRosterUnsaved, stampPrintTime } from "./snapshot.js";
@@ -100,7 +100,7 @@ function render() {
   const keepSel = keep ? null : focusSelector(active);
   const keepStart = keep && typeof active.selectionStart === "number" ? active.selectionStart : null;
   const keepEnd = keep && typeof active.selectionEnd === "number" ? active.selectionEnd : null;
-  document.getElementById("app").innerHTML = shell(SCREENS[S.ui.screen]()) + vSelModal() + vBulk() + vNote() + vConfirm() + vNamePrompt() +
+  document.getElementById("app").innerHTML = shell(SCREENS[S.ui.screen]()) + vSelModal() + vBulk() + vNote() + vSuggest() + vConfirm() + vNamePrompt() +
     (S.ui.toast ? `<div class="toast toast-end print:hidden"><div class="alert alert-success"><span>${esc(S.ui.toast)}</span></div></div>` : "");
   fitRosterColumns(document.getElementById("app"));
   if (scroll) restoreScroll(scroll);
@@ -309,7 +309,7 @@ document.addEventListener("change", (e) => {
   const el = e.target; const k = el.dataset && el.dataset.ch; if (!k) return;
   const v = el.type === "checkbox" ? el.checked : el.value; const ds = el.dataset;
   const fn = CHANGES[k]; if (fn) fn(v, ds);
-  const uiOnly = k === "peopleQ" || k === "peopleFilter" || k === "selPerson" || k === "statsFrom" || k === "statsTo";
+  const uiOnly = k === "peopleQ" || k === "peopleFilter" || k === "selPerson" || k === "statsFrom" || k === "statsTo" || k === "roleHistRole" || k === "roleHistN";
   if (!uiOnly) touch();
   render();
 });
@@ -370,7 +370,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && S.ui.peoplePickerOpen) {
     S.ui.peoplePickerOpen = false; S.ui.peopleQ = ""; render(); return;
   }
-  if (e.key === "Escape" && (S.ui.sel || S.ui.rowSel || S.ui.tallyOpen || S.ui.confirm || S.ui.bulk || S.ui.noteDlg)) { S.ui.sel = null; S.ui.rowSel = null; S.ui.tallyOpen = false; S.ui.confirm = null; S.ui.bulk = null; S.ui.noteDlg = null; render(); }
+  if (e.key === "Escape" && (S.ui.sel || S.ui.rowSel || S.ui.tallyOpen || S.ui.confirm || S.ui.bulk || S.ui.noteDlg || S.ui.suggest)) { S.ui.sel = null; S.ui.rowSel = null; S.ui.tallyOpen = false; S.ui.confirm = null; S.ui.bulk = null; S.ui.noteDlg = null; S.ui.suggest = null; render(); }
 });
 
 window.addEventListener("beforeunload", (e) => { if (S.dirty || isRosterUnsaved()) { e.preventDefault(); e.returnValue = ""; } });

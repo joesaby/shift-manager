@@ -1099,6 +1099,105 @@ export function historicRoleCounts() {
   return counts;
 }
 
+/**
+ * H84 / H85: every duty done before `beforeDate` (exclusive), from the saved Log and the earlier days of the current block.
+ * Only days the person was Present count. Returns { rows: [{ date, roleId, personId }], dates: Set of rostered dates }.
+ */
+function dutyScan(beforeDate) {
+  const rows = []; const dates = new Set();
+  const seen = new Set();
+  const push = (date, roleId, personId) => {
+    const k = date + "|" + roleId + "|" + personId;
+    if (seen.has(k)) return;
+    seen.add(k); rows.push({ date, roleId, personId }); dates.add(date);
+  };
+  const b = block();
+  b.assignments.forEach((a) => {
+    if (!a.personId || !a.roleId || !a.date || a.date >= beforeDate) return;
+    const idx = b.shifts.findIndex((_, i) => dateOf(i) === a.date);
+    const p = personById(a.personId);
+    if (idx < 0 || !p || !isPresent(p, idx)) return;
+    push(a.date, a.roleId, a.personId);
+  });
+  history().forEach((h) => {
+    if (historyStart(h) === b.startDate) return;
+    if (h.assignments && h.assignments.length) {
+      h.assignments.forEach((a) => {
+        if (a.personId && a.roleId && a.date && a.date < beforeDate && presentOnInHistory(h, a.personId, a.date)) push(a.date, a.roleId, a.personId);
+      });
+      return;
+    }
+    (h.records || []).forEach((r) => {
+      if (!r.role || r.role === "Spare" || r.status !== "Present" || !r.date || r.date >= beforeDate) return;
+      const role = D().roles.find((x) => x.name === r.role);
+      const p = D().people.find((x) => x.name === r.person);
+      if (role && p) push(r.date, role.id, p.id);
+    });
+  });
+  return { rows, dates };
+}
+
+/**
+ * H84: who did a role over the previous `n` shifts that were rostered up to and including `today`.
+ * `shifts` is most recent first (people may be empty); `people` has every active qualified person with
+ * how many of those shifts they did it and the last date they ever did it (null = never in the records).
+ */
+export function roleHistory(rid, n, today) {
+  const t = today || iso(new Date());
+  const scan = dutyScan(addDays(t, 1));
+  const count = Math.max(1, Math.min(500, Math.floor(+n) || 30));
+  const dates = [...scan.dates].sort().reverse().slice(0, count);
+  const inWindow = new Set(dates);
+  const mine = scan.rows.filter((r) => r.roleId === rid);
+  const shiftOn = buildShiftLookup();
+  const nameOf = (pid) => (personById(pid) || {}).name || "(removed)";
+  const shifts = dates.map((date) => ({
+    date,
+    shift: shiftOn[date] || "",
+    people: mine.filter((r) => r.date === date).map((r) => nameOf(r.personId)).sort((a, b) => a.localeCompare(b, "en-IE"))
+  }));
+  const people = D().people.filter((p) => p.active !== false && qual(p, rid)).map((p) => {
+    const own = mine.filter((r) => r.personId === p.id);
+    return { person: p, n: own.filter((r) => inWindow.has(r.date)).length, last: own.reduce((m, r) => (!m || r.date > m ? r.date : m), null) };
+  }).sort((a, b) => b.n - a.n || a.person.name.localeCompare(b.person.name, "en-IE"));
+  return { role: roleById(rid), shifts, people, count };
+}
+
+/**
+ * H85: up to `limit` people to try for a role that is unfilled on day d.
+ * Present and qualified people only. Ranked: nobody-given-a-role first, then people on an optional role (it just drops),
+ * then people on an essential role (it would go to the parking lot); within each, whoever did this role longest ago
+ * (never = first), then fewest times in the last LOOKBACK_MONTHS, then name.
+ */
+export function suggestForRole(d, rid, limit = 3) {
+  const days = rosterDays();
+  const before = dateOf(d);
+  const scan = dutyScan(before);
+  const from = new Date(before + "T12:00:00"); from.setMonth(from.getMonth() - LOOKBACK_MONTHS);
+  const windowStart = iso(from);
+  const mine = scan.rows.filter((r) => r.roleId === rid);
+  const out = [];
+  D().people.forEach((p) => {
+    if (!isPresent(p, d) || !canDoOn(p, rid, d)) return;
+    const own = mine.filter((r) => r.personId === p.id);
+    const heldId = days ? roleOfPerson(days[d], p.id) : null;
+    const held = heldId && !isFilesRole(heldId) && !isMultiRole(heldId) ? roleById(heldId) : null;
+    if (heldId === rid) return;
+    out.push({
+      person: p,
+      lastDone: own.reduce((m, r) => (!m || r.date > m ? r.date : m), null),
+      count12: own.filter((r) => r.date >= windowStart).length,
+      tier: !held ? 0 : essentialOn(held, before) ? 2 : 1,
+      holds: held ? held.name : ""
+    });
+  });
+  out.sort((a, b) => (a.tier - b.tier)
+    || (a.lastDone === b.lastDone ? 0 : a.lastDone === null ? -1 : b.lastDone === null ? 1 : a.lastDone < b.lastDone ? -1 : 1)
+    || (a.count12 - b.count12)
+    || a.person.name.localeCompare(b.person.name, "en-IE"));
+  return out.slice(0, limit);
+}
+
 /** H74: latest date strictly before dateOf(d) on which pid had the Files role and was Present.
  * Checks history entries + current block earlier days. Returns ISO date string or null. */
 export function lastFilesDate(pid, d) {

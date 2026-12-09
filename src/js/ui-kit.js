@@ -1,6 +1,6 @@
-import { esc, NAV, icon, STAT } from "./util.js";
+import { esc, fmt, NAV, icon, STAT } from "./util.js";
 import { S } from "./state.js";
-import { activePeople, canDoOn, isPresent, roleOfPerson, roleById, personById, dayLabels, hasRoster, rosterDays, unitName } from "./model.js";
+import { activePeople, canDoOn, isPresent, roleOfPerson, roleById, personById, dayLabels, hasRoster, rosterDays, unitName, suggestForRole } from "./model.js";
 import { supportsWorkspace, hasWorkspace, workspaceName } from "./workspace.js";
 import { LOGO_DATA_URI } from "../assets/logo.js";
 import { getSessionUser } from "./audit.js";
@@ -149,6 +149,25 @@ export function vNote() {
    <label class="text-sm font-semibold" for="noteText">Note</label>
    <textarea id="noteText" class="textarea textarea-bordered w-full h-32" maxlength="500" placeholder="e.g. Ann covered Escort 14:00 to 15:30"></textarea>
    <div class="modal-action"><button class="btn" data-act="closeNote">Cancel</button><button class="btn btn-primary" data-act="saveNote">Save note</button></div></div><div class="modal-backdrop" data-act="closeNote"></div></dialog>`;
+}
+
+/* H85: up to three suggested people for a role in the parking lot. */
+export function vSuggest() {
+  const sg = S.ui.suggest; if (!sg) return "";
+  const role = roleById(sg.r); const day = dayLabels()[sg.d];
+  if (!role || !day) return "";
+  const opts = suggestForRole(sg.d, sg.r, 3);
+  const nowText = (o) => (o.tier === 0 ? "Now: no role" : o.tier === 1 ? "Now: " + o.holds + " (optional, would be dropped)" : "Now: " + o.holds + " (would go to the parking lot)");
+  const items = opts.map((o, i) => `<li class="flex items-start justify-between gap-3 py-2 border-b border-base-300">
+      <div><div class="font-semibold">${i + 1}. ${esc(o.person.name)}</div>
+        <div class="text-sm">${o.lastDone ? "Last did " + esc(role.name) + ": " + esc(fmt(o.lastDone)) : "Not in the records for " + esc(role.name)} · ${o.count12} time${o.count12 === 1 ? "" : "s"} in the last 12 months</div>
+        <div class="text-xs opacity-70">${esc(nowText(o))}</div></div>
+      <button class="btn btn-sm btn-primary" data-act="assignSuggested" data-d="${sg.d}" data-r="${esc(sg.r)}" data-p="${esc(o.person.id)}">Assign</button></li>`).join("");
+  return `<dialog class="modal modal-open"><div class="modal-box"><div class="text-sm opacity-70">${esc(day.label)}, ${esc(day.shift.toLowerCase())} shift</div>
+    <h3 class="text-lg font-semibold mb-2">Suggestions for ${esc(role.name)}</h3>
+    ${items ? `<ul>${items}</ul>` : '<div class="text-error text-sm">Nobody present is qualified for this role.</div>'}
+    <p class="text-xs opacity-70 mt-3">Present, qualified people only. People with no role come first, then people on an optional role, then people on an essential role; within each, whoever did it longest ago, then fewest times. You can still drag anyone instead.</p>
+    <div class="modal-action"><button class="btn" data-act="closeSuggest">Close</button></div></div><div class="modal-backdrop" data-act="closeSuggest"></div></dialog>`;
 }
 
 export function vConfirm() {

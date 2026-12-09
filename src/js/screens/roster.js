@@ -129,7 +129,7 @@ export function vRos() {
       const color = roleColor(role);
       const was = it.wasName ? ` — was: ${esc(it.wasName)}` : "";
       const selRole = sel && sel.kind === "role" && +sel.d === d && sel.r === it.roleId;
-      return `<button type="button" class="unalloc-chip ${selRole ? "unalloc-chip-sel" : ""}" style="border-left:4px solid ${color}" draggable="true" data-drag-role="${it.roleId}" data-drag-day="${d}" data-act="pickRole" data-d="${d}" data-r="${it.roleId}" title="Drag onto a person to assign">${esc(it.name)}${was}</button><button type="button" class="btn btn-ghost btn-xs parking-waive" data-act="askWaive" data-d="${d}" data-r="${it.roleId}" title="Do not require ${esc(it.name)} on this shift" aria-label="Not essential this shift: ${esc(it.name)}">Not needed</button>`;
+      return `<button type="button" class="unalloc-chip ${selRole ? "unalloc-chip-sel" : ""}" style="border-left:4px solid ${color}" draggable="true" data-drag-role="${it.roleId}" data-drag-day="${d}" data-act="pickRole" data-d="${d}" data-r="${it.roleId}" title="Drag onto a person to assign">${esc(it.name)}${was}</button><button type="button" class="btn btn-ghost btn-xs parking-waive" data-act="askWaive" data-d="${d}" data-r="${it.roleId}" title="Do not require ${esc(it.name)} on this shift" aria-label="Not essential this shift: ${esc(it.name)}">Not needed</button><button type="button" class="btn btn-ghost btn-xs parking-waive" data-act="suggest" data-d="${d}" data-r="${it.roleId}" title="Suggest who could fill ${esc(it.name)}" aria-label="Suggest someone for ${esc(it.name)}">Suggest</button>`;
     }).join(" ");
     return `<td class="p-1 unalloc-cell" data-drop-day="${d}"><div class="parking-chips">${chips}</div>${waivedNote}</td>`;
   }).join("")}</tr>`;
@@ -351,6 +351,9 @@ export const actions = {
   toggleTally: (a) => toggleTallyLabel(a.l),
   togglePrintBorders: () => setPrintBorders(!printBorders()),
   closeSel: () => { S.ui.sel = null; },
+  suggest: (a) => { S.ui.suggest = { d: +a.d, r: a.r }; },
+  closeSuggest: () => { S.ui.suggest = null; },
+  assignSuggested: (a) => { assignRoleToPerson(+a.d, a.r, a.p); S.ui.suggest = null; },
   askWaive: (a) => {
     const d = +a.d; const role = roleById(a.r); if (!role) return;
     askConfirm(
