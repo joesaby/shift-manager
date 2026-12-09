@@ -121,6 +121,7 @@ Written from the shift manager's side: **As a shift manager, I …**. Grouped by
 | H12 | Must | As a shift manager, I can assign, move and unassign people by hand on the Roster. | S9 |
 | H37 | Must | As a shift manager, I see a Present person with no role as "Unassigned" and can give them a role straight from a dropdown of what's still unfilled, without going via the parking lot. | S9 |
 | H45 | Must | As a shift manager, when someone goes sick the roles they vacate appear in a parking lot (essential roles only), and return to them if they come back. | S9 |
+| H85 | Should | As a shift manager, when an essential role is in the parking lot I can press Suggest and be offered up to three people to fill it, ranked by who has done that role least recently and the fewest times, so I can swap at short notice. | S9 |
 | H83 | Should | As a shift manager, when I deliberately leave a normally essential role unfilled on one shift (for example, its work is covered by another role that day), I can mark it not essential for that shift only, so it is not flagged as unfilled, kept in the parking lot, or printed as unfilled on the roster. | S9 |
 | H47 | Must | As a shift manager, I can drag a parked role onto a person, or drag people between cells, to make same-day swaps — impossible moves are refused and every move is confirmed. | S9 |
 | H74 | Must | As a shift manager, I see on each Files cell when that person last did Files (or "first time"), to help me choose who to pull into an essential role at short notice; it is not printed. | S9 |
@@ -168,6 +169,7 @@ Written from the shift manager's side: **As a shift manager, I …**. Grouped by
 | H60 | Must | As a shift manager, I can sort by any column in either direction and see totals at the end. | S14 |
 | H61 | Must | As a shift manager, I choose the period — All time (default), This year, This month or my own From / To dates. | S14 |
 | H62 | Must | As a shift manager, I can click a person for their own report (every role, plus days Present, on leave, sick, away or resting), and print it. | S14 |
+| H84 | Should | As a shift manager, I can pick a role on Duty stats and see who did it over the previous 30 shifts (or another number I choose), including who did not, so I can see who is due it. | S14 |
 | H23 | — | *Retired 2026-09-30.* Skills screen and the **Needs a skill** role flag column → [`PRD_Deprecated.md`](PRD_Deprecated.md); qualifications are ticked on People (H2) | — |
 
 ### 3.9 My data, my unit and getting around

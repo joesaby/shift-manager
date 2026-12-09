@@ -280,3 +280,8 @@ tr.row-moved>td{animation:rowflash 1.4s ease-out}
 .parking-waive{height:auto;min-height:0;padding:.1rem .3rem;font-size:.65rem;font-weight:500;opacity:.8}
 .parking-waived-row{margin-top:.25rem;font-size:.7rem}
 .parking-waived{display:inline-block;margin-right:.5rem}
+
+/* H84: role history on Duty stats; H85: Suggest beside a parking-lot chip uses .parking-waive */
+.role-hist-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr));gap:1rem}
+.role-hist-scroll{max-height:24rem;overflow-y:auto}
+.role-hist-n{width:6rem}
