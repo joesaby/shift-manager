@@ -4,7 +4,7 @@ import {
   roleOfPersonOnDay, rosterDays, rolesForDay, unitName, stationName, vacatedEssential,
   findHistoryIndexForStart, history, upsertHistoryEntry, snapshotBlockForHistory,
   historicRosterModel, personById, canEditHistory, canDeleteHistory, historyStart, loadHistoryForEdit,
-  isFilesRole, isMultiRole, dutyAwayNote, notesForDay, cleanNotes, rolesInListOrder, borrowedPeople, activePeopleBySurname, overtimeDaysOf
+  isFilesRole, isMultiRole, dutyAwayNote, notesForDay, cleanNotes, essentialOn, cleanWaived, rolesInListOrder, borrowedPeople, activePeopleBySurname, overtimeDaysOf
 } from "./model.js";
 import { LOGO_DATA_URI } from "../assets/logo.js";
 import { getSessionUser, logAudit } from "./audit.js";
@@ -35,7 +35,7 @@ export function buildSnapshot() {
   }));
 
   const unfilled = days.map((day, d) => rolesForDay(d)
-    .filter((r) => r.essential !== false)
+    .filter((r) => essentialOn(r, day.iso))
     .filter((r) => !isFilesRole(r.id) && !isMultiRole(r.id))  // H73 / H81: open roles are never unfilled
     .filter((r) => !(ros && ros[d].assign[r.id]))
     .map((r) => r.name));
@@ -237,7 +237,8 @@ export function isRosterUnsaved() {
   /* H82: shift notes are not on the printed roster, but a note added or removed since the last save is still unsaved. */
   const i = findHistoryIndexForStart(block().startDate);
   const key = (n) => JSON.stringify(cleanNotes(n).map((x) => x.date + "|" + x.text).sort());
-  return i >= 0 && key(block().notes) !== key(history()[i].notes);
+  const wkey = (w) => JSON.stringify(cleanWaived(w).map((x) => x.date + "|" + x.roleId).sort());
+  return i >= 0 && (key(block().notes) !== key(history()[i].notes) || wkey(block().waived) !== wkey(history()[i].waived));
 }
 
 /** Upsert log for current block, audit line, touch. */

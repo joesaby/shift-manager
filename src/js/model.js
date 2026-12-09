@@ -65,7 +65,8 @@ export function emptyData() {
         borrowed: [],
         holidays: [],
         overtime: {},
-        notes: []
+        notes: [],
+        waived: []
       },
       history: []
     },
@@ -230,6 +231,8 @@ function normalizeV2(d) {
   c.overtime = overtimeMap(c.overtime, c.startDate, (c.shifts && c.shifts.length) || 4);
   /* H82: shift notes (additive). */
   c.notes = cleanNotes(c.notes);
+  /* H83: roles marked not essential for one shift only (additive). */
+  c.waived = cleanWaived(c.waived);
   /* H37: spare notes / HVB deprecated — always clear on open. */
   c.spareNotes = [];
   if (c.generatedAt === undefined) c.generatedAt = c.assignments.length ? new Date().toISOString() : null;
@@ -329,7 +332,24 @@ export function rolesInListOrder() {
     return (a.sortOrder || 0) - (b.sortOrder || 0);
   });
 }
-export const essentialRolesForDay = (d) => rolesForDay(d).filter((r) => r.essential !== false);
+/* H83: `blocks.current.waived[] = { date, roleId }` — a normally essential role that is not essential on that one shift. */
+export function cleanWaived(raw) {
+  const seen = new Set();
+  return (Array.isArray(raw) ? raw : []).filter((w) => w && typeof w.date === "string" && w.date && typeof w.roleId === "string" && w.roleId)
+    .filter((w) => { const k = w.date + "|" + w.roleId; if (seen.has(k)) return false; seen.add(k); return true; })
+    .map((w) => ({ date: w.date, roleId: w.roleId }));
+}
+export const isWaived = (rid, date) => (block().waived || []).some((w) => w.roleId === rid && w.date === date);
+/** Essential on this date: ticked Essential on Roles and not marked "not essential today". */
+export const essentialOn = (r, date) => !!r && r.essential !== false && !isWaived(r.id, date);
+export function setWaived(d, rid, on) {
+  const date = dateOf(d);
+  const b = block();
+  b.waived = cleanWaived(b.waived).filter((w) => !(w.date === date && w.roleId === rid));
+  if (on) b.waived.push({ date, roleId: rid });
+}
+export const waivedRolesForDay = (d) => rolesForDay(d).filter((r) => r.essential !== false && isWaived(r.id, dateOf(d)));
+export const essentialRolesForDay = (d) => rolesForDay(d).filter((r) => essentialOn(r, dateOf(d)));
 export const isEssentialRole = (r) => !r || r.essential !== false;
 export const dayLabels = () => block().shifts.map((s, d) => ({ label: fmt(dateOf(d)), shift: s, iso: dateOf(d) }));
 
@@ -786,6 +806,7 @@ export function snapshotBlockForHistory(snap) {
     holidays: (b.holidays || []).slice(),
     overtime: overtimeMap(b.overtime, b.startDate, b.shifts.length),
     notes: cleanNotes(b.notes),
+    waived: cleanWaived(b.waived),
     spareNotes: [],
     snap,
     records: snap.records
@@ -836,6 +857,7 @@ export function loadHistoryForEdit(id) {
   c.holidays = (h.holidays || []).slice();
   c.overtime = overtimeMap(h.overtime, historyStart(h), h.shifts.length);
   c.notes = cleanNotes(h.notes);
+  c.waived = cleanWaived(h.waived);
   c.generatedAt = h.savedAt || new Date().toISOString();
   c.stale = false;
   c.spareNotes = [];
