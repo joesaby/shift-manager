@@ -275,3 +275,8 @@ tr.row-moved>td{animation:rowflash 1.4s ease-out}
 .shift-notes{margin:0 0 .75rem;padding:.5rem .75rem;border:1px solid oklch(var(--bc)/.2);border-radius:var(--rounded-box,.5rem);background:oklch(var(--b1))}
 .shift-note{display:flex;align-items:center;gap:.5rem;padding:.125rem 0;font-size:.875rem}
 .shift-note-text{flex:1;min-width:0;overflow-wrap:anywhere}
+
+/* H83: "Not needed" beside a parking-lot chip, and the not-essential-this-shift list */
+.parking-waive{height:auto;min-height:0;padding:.1rem .3rem;font-size:.65rem;font-weight:500;opacity:.8}
+.parking-waived-row{margin-top:.25rem;font-size:.7rem}
+.parking-waived{display:inline-block;margin-right:.5rem}

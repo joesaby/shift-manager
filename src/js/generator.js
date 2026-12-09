@@ -3,7 +3,7 @@ import { RULES, hardRules, softRules } from "./rules.js";
 import {
   D, activePeople, rolesForDay, isPresent, qual, canDo, personById, roleById, shiftOf,
   roleOfPerson, writeRoster, rosterDays, writeDayAssign, dayLabels, historicRoleCounts,
-  filesRole, isFilesRole, isMultiRole, setFiles, setMulti, canDoOn, lastFilesShiftByPerson
+  filesRole, isFilesRole, isMultiRole, setFiles, setMulti, canDoOn, lastFilesShiftByPerson, essentialOn, dateOf
 } from "./model.js";
 
 /** H64: id of the visible row above (-1) / below (+1) this person, or null. Selection only — never reorders. */
@@ -114,7 +114,7 @@ function fillNonEssentialWithBias(roleIds, free, assign, count, bias, prev, d, u
 function separateProbationers(assign, free, prev, d, used) {
   const prob = (id) => !!(personById(id) || {}).probationer;
   const grp = (r) => roleById(r).probGroupId || null; /* H75: only roles in a probationer group count */
-  const pass = (r) => (roleById(r).essential !== false ? "essential" : "nonEssential");
+  const pass = (r) => (essentialOn(roleById(r), dateOf(d)) ? "essential" : "nonEssential");
   const ok = (id, r) => judge(pass(r), ruleCtx(id, roleById(r), prev, d, used)) != null;
   const probIn = (g) => Object.keys(assign).filter((r) => assign[r] && prob(assign[r]) && grp(r) === g);
   for (let guard = 0; guard < 50; guard++) {
@@ -163,11 +163,11 @@ export function generate() {
   const n = D().blocks.current.shifts.length;
   for (let d = 0; d < n; d++) {
     const dayRoles = rolesForDay(d);
-    const essentialIds = dayRoles.filter((r) => r.essential !== false && !isFilesRole(r.id) && !isMultiRole(r.id))
+    const essentialIds = dayRoles.filter((r) => essentialOn(r, dateOf(d)) && !isFilesRole(r.id) && !isMultiRole(r.id))
       .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0))
       .map((r) => r.id);
     const nonEssentialIds = dayRoles
-      .filter((r) => r.essential === false && !isFilesRole(r.id) && !isMultiRole(r.id))
+      .filter((r) => !essentialOn(r, dateOf(d)) && !isFilesRole(r.id) && !isMultiRole(r.id))
       .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0))
       .map((r) => r.id);
     const assign = {}; const free = [];
@@ -235,9 +235,9 @@ function roleName(rid) {
   return ((roleById(rid) || {}).name) || rid;
 }
 
-function isEssentialId(rid) {
+function isEssentialId(rid, d) {
   const r = roleById(rid);
-  return !r || r.essential !== false;
+  return !r || essentialOn(r, dateOf(d));
 }
 
 /** H73: get the real role for a person, treating Files as no role (null). */
@@ -288,7 +288,7 @@ export function assignParkedRole(d, rid, pid) {
   if (old) {
     next[old] = null;
     cleared.add(old);
-    if (!isEssentialId(old)) {
+    if (!isEssentialId(old, d)) {
       toast(roleName(old) + " dropped for " + dayLabel(d));
     } else {
       toast(roleName(rid) + " → " + (p.name || pid) + "; " + roleName(old) + " now in parking lot");
@@ -392,7 +392,7 @@ export function assignRoleToPerson(d, rid, pid) {
   }
   const days = rosterDays();
   if (!days) return false;
-  if (!liveHolder(days[d], rid) && isEssentialId(rid)) {
+  if (!liveHolder(days[d], rid) && isEssentialId(rid, d)) {
     return assignParkedRole(d, rid, pid);
   }
   const p = personById(pid);
