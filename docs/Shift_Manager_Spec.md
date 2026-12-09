@@ -29,6 +29,8 @@ How the requirements in [`Shift_Manager_PRD.md`](Shift_Manager_PRD.md) are built
 
 **H2** — Per person: qualification ticks for every role (People screen — the only place "who can do what" is set). **Select all** / **Clear all** buttons above the ticks set every role at once (then untick the one or two they can't do)
 
+A **newly created role** (Add role, or Paste many on Roles) starts with **everyone** ticked as qualified (`qualifyEveryone` in `model.js`), so the manager only unticks the few who cannot do it. Existing roles' ticks are untouched; a new person is still ticked for nothing until the manager ticks them.
+
 **H3** — Per person: optional fixed role (“only do this”), limited to qualified roles
 
 

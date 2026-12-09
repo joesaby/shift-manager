@@ -1,7 +1,7 @@
 import { uid, LKEY } from "./util.js";
 import { navCollapsed, setNavCollapsed } from "./ui-kit.js";
 import { S, touch, toast, askConfirm, openFile, saveFile, applyLoaded } from "./state.js";
-import { D, emptyData } from "./model.js";
+import { D, emptyData, qualifyEveryone } from "./model.js";
 import { pickWorkspace, reconnectWorkspace, hasWorkspace, readWorkspaceData } from "./workspace.js";
 import { setSessionUser, getSessionUser, logAudit } from "./audit.js";
 
@@ -21,10 +21,14 @@ export const actions = {
   doBulk: () => {
     const lines = (document.getElementById("bulkText").value || "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
     if (S.ui.bulk.k === "people") lines.forEach((n) => D().people.push({ id: uid(), name: n, active: true, fixedRoleId: null, employeeNo: "", shoulderNo: "" }));
-    else lines.forEach((n) => D().roles.push({
-      id: uid(), name: n, groupId: D().groups[0] ? D().groups[0].id : "",
-      color: "#BFDBFE", usedAtDay: true, usedAtNight: true, hard: false, skillRestricted: false, essential: true, sortOrder: D().roles.length + 1
-    }));
+    else lines.forEach((n) => {
+      const role = {
+        id: uid(), name: n, groupId: D().groups[0] ? D().groups[0].id : "",
+        color: "#BFDBFE", usedAtDay: true, usedAtNight: true, hard: false, skillRestricted: false, essential: true, sortOrder: D().roles.length + 1
+      };
+      D().roles.push(role);
+      qualifyEveryone(role.id);
+    });
     S.ui.bulk = null; touch(); toast(lines.length + " added");
   },
 

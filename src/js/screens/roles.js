@@ -1,5 +1,5 @@
 import { esc, uid } from "../util.js";
-import { D, roleById, roleColor, DEFAULT_ROLE_COLOR, removeRoleEverywhere, markStale, rolesInListOrder } from "../model.js";
+import { D, roleById, roleColor, DEFAULT_ROLE_COLOR, removeRoleEverywhere, qualifyEveryone, markStale, rolesInListOrder } from "../model.js";
 import { ph } from "../ui-kit.js";
 import { S, touch, toast, askConfirm } from "../state.js";
 import { logAudit } from "../audit.js";
@@ -44,10 +44,12 @@ export const actions = {
   addRole: () => {
     const el = document.getElementById("newRole"); const n = el && el.value.trim(); if (!n) return;
     const maxSort = D().roles.length ? Math.max(...D().roles.map((r) => r.sortOrder || 0)) : 0;
-    D().roles.push({
+    const role = {
       id: uid(), name: n, groupId: D().groups[0] ? D().groups[0].id : "", color: DEFAULT_ROLE_COLOR,
       usedAtDay: true, usedAtNight: true, hard: false, skillRestricted: false, essential: true, sortOrder: maxSort + 1
-    });
+    };
+    D().roles.push(role);
+    qualifyEveryone(role.id);
     markStale(); touch();
     logAudit("ROLE_ADDED", n);
   },

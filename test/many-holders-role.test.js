@@ -58,8 +58,9 @@ describe("H81 many-holder role", () => {
     const before = block().assignments.filter((a) => a.date === "2026-10-23" && a.roleId === "re").map((a) => a.personId)[0];
     assignRoleToPerson(0, "rx", before);
     assert.ok(!block().assignments.some((a) => a.date === "2026-10-23" && a.roleId === "re" && a.personId === before));
-    assignRoleToPerson(0, "rx", "p4");
-    unassignPerson(0, "p4");
+    const second = ["p1", "p2", "p3", "p4"].find((p) => p !== before);  /* generation is random: the first holder may be any of the four */
+    assignRoleToPerson(0, "rx", second);
+    unassignPerson(0, second);
     const held = block().assignments.filter((a) => a.date === "2026-10-23" && a.roleId === "rx").map((a) => a.personId);
     assert.deepEqual(held, [before]);
   });
