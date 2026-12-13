@@ -1,6 +1,6 @@
-import { esc, fmt, NAV, icon, STAT } from "./util.js";
+import { esc, fmt, NAV, icon, STAT, noteHTML } from "./util.js";
 import { S } from "./state.js";
-import { activePeople, canDoOn, isPresent, roleOfPerson, roleById, personById, dayLabels, hasRoster, rosterDays, unitName, suggestForRole } from "./model.js";
+import { activePeople, canDoOn, isPresent, roleOfPerson, roleById, personById, dayLabels, hasRoster, rosterDays, unitName, suggestForRole, notesForDay } from "./model.js";
 import { supportsWorkspace, hasWorkspace, workspaceName } from "./workspace.js";
 import { LOGO_DATA_URI } from "../assets/logo.js";
 import { getSessionUser } from "./audit.js";
@@ -140,14 +140,27 @@ export function vBulk() {
 
 /* H82: "Create note" dialog — pick a day in the block, type the note. */
 export function vNote() {
-  if (!S.ui.noteDlg) return "";
-  const opts = dayLabels().map((d, i) => `<option value="${esc(d.iso)}"${i === (S.ui.noteDlg.d || 0) ? " selected" : ""}>${esc(d.label)} · ${esc(d.shift)}</option>`).join("");
-  return `<dialog class="modal modal-open"><div class="modal-box"><h3 class="text-lg font-semibold">Create note</h3>
-   <p class="text-sm opacity-70 mb-2">For example, who covered a role for an hour or two. It prints at the bottom of that day's briefing sheet, not on the roster.</p>
+  const dlg = S.ui.noteDlg;
+  if (!dlg) return "";
+  const days = dayLabels();
+  /* H87: the notes for one day, each with Edit / Delete. */
+  if (dlg.mode === "list") {
+    const day = days[dlg.d || 0]; if (!day) return "";
+    const items = notesForDay(dlg.d || 0).map((n) => `<li class="note-item"><div class="note-item-text">${noteHTML(n.text)}</div><div class="note-item-btns"><button class="btn btn-sm" data-act="editNote" data-id="${esc(n.id)}">Edit</button><button class="btn btn-sm btn-ghost" data-act="delNote" data-id="${esc(n.id)}" aria-label="Delete this note">Delete</button></div></li>`).join("");
+    return `<dialog class="modal modal-open"><div class="modal-box note-modal"><h3 class="text-lg font-semibold">Notes: ${esc(day.label)} · ${esc(day.shift)}</h3>
+   <p class="text-sm opacity-70 mb-2">These print under "Notes" at the bottom of this day's briefing sheet, not on the roster.</p>
+   <ul class="note-items">${items || '<li class="opacity-60">No notes for this day.</li>'}</ul>
+   <div class="modal-action"><button class="btn" data-act="closeNote">Close</button><button class="btn btn-primary" data-act="openNote" data-d="${dlg.d || 0}">Add a note</button></div></div><div class="modal-backdrop" data-act="closeNote"></div></dialog>`;
+  }
+  const opts = days.map((d, i) => `<option value="${esc(d.iso)}"${i === (dlg.d || 0) ? " selected" : ""}>${esc(d.label)} · ${esc(d.shift)}</option>`).join("");
+  return `<dialog class="modal modal-open"><div class="modal-box note-modal"><h3 class="text-lg font-semibold">${dlg.id ? "Edit note" : "Create note"}</h3>
+   <p class="text-sm opacity-70 mb-2">For example, who covered a role for an hour or two. It prints under "Notes" at the bottom of that day's briefing sheet, not on the roster.</p>
    <label class="text-sm font-semibold" for="noteDate">Shift</label>
    <select id="noteDate" class="select select-bordered w-full mb-2">${opts}</select>
+   <div class="note-toolbar" role="group" aria-label="Formatting"><button type="button" class="btn btn-sm" data-act="noteFmt" data-k="bold" title="Bold: wraps the selected text in **">B</button><button type="button" class="btn btn-sm" data-act="noteFmt" data-k="large" title="Large text for the selected lines">Large</button><button type="button" class="btn btn-sm" data-act="noteFmt" data-k="bullet" title="Bullet points for the selected lines">&bull; List</button></div>
    <label class="text-sm font-semibold" for="noteText">Note</label>
-   <textarea id="noteText" class="textarea textarea-bordered w-full h-32" maxlength="500" placeholder="e.g. Ann covered Escort 14:00 to 15:30"></textarea>
+   <textarea id="noteText" class="textarea textarea-bordered w-full note-editor" maxlength="2000" placeholder="e.g. Ann covered Escort 14:00 to 15:30">${esc(dlg.text || "")}</textarea>
+   <p class="text-xs opacity-60 mt-1">Select text, then use B, Large or List. They add simple markers (**bold**, "# " large line, "- " bullet) that show properly on screen and in print.</p>
    <div class="modal-action"><button class="btn" data-act="closeNote">Cancel</button><button class="btn btn-primary" data-act="saveNote">Save note</button></div></div><div class="modal-backdrop" data-act="closeNote"></div></dialog>`;
 }
 

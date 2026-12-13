@@ -49,9 +49,9 @@ describe("H82 shift notes", () => {
     assert.equal(block().notes.length, 0);
   });
 
-  it("a long note is cut to 500 characters", () => {
-    addNote("2026-10-23", "x".repeat(900));
-    assert.equal(notesForDay(0)[0].text.length, 500);
+  it("a long note is cut to 2000 characters (H87)", () => {
+    addNote("2026-10-23", "x".repeat(2500));
+    assert.equal(notesForDay(0)[0].text.length, 2000);
   });
 
   it("a note can be deleted", () => {

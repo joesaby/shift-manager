@@ -33,7 +33,41 @@ export const ICON = {
   ppl: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c3 0 5 2 5 5"/>',
   rol: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
   log: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 001 1h12a1 1 0 001-1V9M10 13h4"/>',
+  note: '<path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 12h8M8 16h6"/>',
   hist: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M13 14h3M8 17h8"/>',
   stats: '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>'
 };
 export const icon = (k) => `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+
+/* ------------------------------------------------------------------ H87: shift-note formatting
+   Notes stay plain text. A few markers give Word-like emphasis and are turned into HTML only after escaping,
+   so a note can never inject markup: **bold**, a line starting "- " (bullet), a line starting "# " (large). */
+export function noteHTML(text) {
+  const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  const out = []; let list = false;
+  const close = () => { if (list) { out.push("</ul>"); list = false; } };
+  String(text == null ? "" : text).split(/\r?\n/).forEach((line) => {
+    if (/^- /.test(line)) { if (!list) { out.push('<ul class="note-ul">'); list = true; } out.push("<li>" + inline(line.slice(2)) + "</li>"); return; }
+    close();
+    if (/^# /.test(line)) out.push('<div class="note-lg">' + inline(line.slice(2)) + "</div>");
+    else if (!line.trim()) out.push('<div class="note-gap"></div>');
+    else out.push("<div>" + inline(line) + "</div>");
+  });
+  close();
+  return out.join("");
+}
+/** Toolbar edit on a note's text for the selection [a, b]: kind "bold" | "large" | "bullet". Returns { text, a, b }. */
+export function applyNoteFormat(text, a, b, kind) {
+  if (kind === "bold") {
+    const sel = text.slice(a, b);
+    return { text: text.slice(0, a) + "**" + sel + "**" + text.slice(b), a: a + 2, b: b + 2 };
+  }
+  const mark = kind === "large" ? "# " : "- ";
+  const start = text.lastIndexOf("\n", a - 1) + 1;
+  let end = text.indexOf("\n", b); if (end < 0) end = text.length;
+  const lines = text.slice(start, end).split("\n");
+  const all = lines.every((l) => l.startsWith(mark));
+  const next = lines.map((l) => (all ? l.slice(mark.length) : l.startsWith(mark) ? l : mark + l));
+  const joined = next.join("\n");
+  return { text: text.slice(0, start) + joined + text.slice(end), a: start, b: start + joined.length };
+}
