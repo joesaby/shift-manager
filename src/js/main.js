@@ -8,6 +8,7 @@ import { swapPeople, assignParkedRole, canTakeParkedRole, canDropPersonOnPerson,
 
 import { vStart, actions as startActions, changes as startChanges } from "./screens/start.js";
 import { vAtt, actions as attActions, changes as attChanges } from "./screens/attendance.js";
+import { vPlanner, actions as planActions } from "./screens/planner.js";
 import { vRos, actions as rosActions, changes as rosChanges } from "./screens/roster.js";
 import { actions as prtActions, changes as prtChanges } from "./screens/print.js";
 import { vPpl, actions as pplActions, changes as pplChanges } from "./screens/people.js";
@@ -17,8 +18,8 @@ import { vStats, actions as statsActions, changes as statsChanges } from "./scre
 import { actions as appActions } from "./app-actions.js";
 import { fitRosterColumns } from "./colfit.js";
 
-const SCREENS = { start: vStart, att: vAtt, ros: vRos, prt: vRos, ppl: vPpl, rol: vRol, log: vLog, stats: vStats };
-const ACT = { ...appActions, ...startActions, ...attActions, ...rosActions, ...prtActions, ...rolActions, ...logActions, ...statsActions, ...pplActions };
+const SCREENS = { start: vStart, att: vAtt, ros: vRos, plan: vPlanner, prt: vRos, ppl: vPpl, rol: vRol, log: vLog, stats: vStats };
+const ACT = { ...appActions, ...startActions, ...attActions, ...rosActions, ...prtActions, ...rolActions, ...logActions, ...statsActions, ...pplActions, ...planActions };
 const CHANGES = { ...startChanges, ...attChanges, ...pplChanges, ...rolChanges, ...prtChanges, ...rosChanges, ...statsChanges };
 
 /* Re-rendering replaces the whole screen, which resets scroll containers to the top. Keep the

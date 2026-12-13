@@ -42,6 +42,7 @@ On **Roles and groups**, tick **Weekday day only** for a duty that does not exis
 | Home | Unit, manager, folder, this-block path |
 | 1. Attendance | Dates, shifts, who is working |
 | 2. Roster | Generate once, edit, Save roster, print; Print day per column |
+| Planner | Record in advance that someone will be away (training, court, leave): person, one date or a range, reason and, for Duty away, a description. When you set the block start date on Attendance those days are already marked; days you set by hand are never overwritten |
 | People / Roles and groups | Team setup (Essential flag on roles) |
 | Log | Saved rotas, View / Edit, CSV |
 | Duty stats | Person × role counts over any period (default: everything up to today) — ▲ ▼ on a column sorts it (e.g. ▼ on a role, to see who did it most); tallies at the end. Click a name for a printable report on just that person, with role counts and attendance (sick, annual leave, …) **Role history** (below the table): pick a role to see who did it over the previous 30 shifts (or a number you choose), and who did not. |
