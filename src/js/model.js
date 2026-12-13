@@ -403,7 +403,7 @@ export function setStatus(pid, d, label) {
 }
 
 /* H82: shift notes — `blocks.current.notes[] = { id, date: "YYYY-MM-DD", text }`. Screen + briefing sheet only; never on the printed roster. */
-export const NOTE_MAX = 500;
+export const NOTE_MAX = 2000;
 export function cleanNotes(raw) {
   return (Array.isArray(raw) ? raw : [])
     .filter((n) => n && typeof n.date === "string" && n.date && String(n.text || "").trim())
@@ -416,6 +416,15 @@ export function addNote(date, text) {
   if (!t || !b.shifts.some((_, d) => dateOf(d) === date)) return false;
   if (!Array.isArray(b.notes)) b.notes = [];
   b.notes.push({ id: uid(), date, text: t });
+  return true;
+}
+/** H87: change a note's text and/or shift date (same id). False if empty, unknown, or the date is not in the block. */
+export function updateNote(id, date, text) {
+  const t = String(text || "").trim().slice(0, NOTE_MAX);
+  const b = block();
+  const n = (b.notes || []).find((x) => x.id === id);
+  if (!n || !t || !b.shifts.some((_, d) => dateOf(d) === date)) return false;
+  n.date = date; n.text = t;
   return true;
 }
 export function deleteNote(id) {

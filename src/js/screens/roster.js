@@ -1,11 +1,11 @@
-import { esc, fmt, fmtLong, STAT, SBG } from "../util.js";
+import { esc, fmt, fmtLong, STAT, SBG, icon, applyNoteFormat } from "../util.js";
 import { S, toast, askConfirm, render, touch } from "../state.js";
 import {
   D, block, hasRoster, isStale, roleColor,
   personById, isPresent, qual, roleOfPerson, rosterDays, vacatedEssential, openRolesForDay, unassignedReason,
   unitName, activePeople, statusCountsForDay, canRegenerate, isFilesRole, lastFilesDate,
   addBorrowed, removeBorrowed, setOvertime, setOvertimeDay, overtimeDaysOf, overtimeTickDates,
-  addNote, deleteNote, dayLabels, setWaived, waivedRolesForDay, essentialOn, dateOf, roleById
+  addNote, updateNote, deleteNote, notesForDay, dayLabels, setWaived, waivedRolesForDay, essentialOn, dateOf, roleById
 } from "../model.js";
 import { buildSnapshot, overtimeLabel, saveRoster as persistRoster, isRosterUnsaved, printFitStyle, buildDayBrief, dayBriefHTML, headerBlock, shiftLabel } from "../snapshot.js";
 import { generate as generateRoster, swapPeople, assignRoleToPerson, assignParkedRole, unassignPerson, canTakeParkedRole, canDropPersonOnPerson } from "../generator.js";
@@ -107,15 +107,8 @@ export function vRos() {
 
   /* H59: outside the sticky/clipped day header so Print day is always visible. */
   const dayPrintBar = `<div class="no-print day-print-bar" role="group" aria-label="Print day briefing"><span class="day-print-bar-label">Briefing sheet</span>${snap.days.map((d, i) =>
-    `<button type="button" class="btn btn-sm btn-outline btn-primary day-print-btn" data-act="printDay" data-d="${i}" title="Print ${esc(d.label)} sorted by role">Print ${esc(d.label)}</button>`
+    `<button type="button" class="btn btn-sm btn-outline btn-primary day-print-btn" data-act="printDay" data-d="${i}" title="Print ${esc(d.label)} sorted by role">Print ${esc(d.label)}</button>${notesForDay(i).length ? `<button type="button" class="btn btn-sm btn-ghost day-notes-btn" data-act="dayNotes" data-d="${i}" title="${notesForDay(i).length} note${notesForDay(i).length === 1 ? "" : "s"} for ${esc(d.label)}: view or edit" aria-label="Notes for ${esc(d.label)}">${icon("note")}<span>${notesForDay(i).length}</span></button>` : ""}`
   ).join("")}<button type="button" class="btn btn-sm btn-outline day-note-btn" data-act="openNote" title="Add a note to a shift — shown on that day's briefing sheet, not on the printed roster">Create note</button></div>`;
-  /* H82: shift notes (screen only here; they print at the bottom of that day's briefing sheet). */
-  const notesList = (block().notes || []).length
-    ? `<div class="no-print shift-notes" aria-label="Shift notes"><div class="text-xs font-semibold uppercase opacity-60 mb-1">Shift notes (briefing sheet only)</div>${snap.days.map((day, i) => (block().notes || []).filter((n) => n.date === day.iso).map((n) =>
-      `<div class="shift-note"><span class="text-xs opacity-70 whitespace-nowrap">${esc(day.label)} · ${esc(shiftLabel(day.shift))}</span><span class="shift-note-text">${esc(n.text)}</span><button type="button" class="btn btn-ghost btn-xs" data-act="delNote" data-id="${esc(n.id)}" aria-label="Delete this note" title="Delete this note">×</button></div>`
-    ).join("")).join("")}</div>`
-    : "";
-
   const parkingRow = `<tr class="unalloc-row parking-row no-print"><td class="p-2 text-xs font-semibold stickycol"><span class="opacity-70">Parking lot</span></td><td class="numcol p-1" colspan="2"></td>${snap.days.map((day, d) => {
     const items = vacatedEssential(d);
     /* H83: roles marked not essential for this shift only, with a way back. */
@@ -197,7 +190,6 @@ export function vRos() {
     ${unfBits.length ? `<div role="alert" class="alert alert-error no-print roster-alert"><span>Unfilled essential — ${esc(unfBits.join(" · "))}</span></div>` : ""}
     ${hint}
     ${dayPrintBar}
-    ${notesList}
     <div class="overflow-x-auto">
       <div id="printArea" class="bg-white text-black border border-base-300 rounded-box p-2 shadow-sm min-w-[40rem]" style="${printFitStyle(snap.people.length)}">
         <div class="print-only">${headerHTML(snap)}</div>
@@ -364,18 +356,39 @@ export const actions = {
     );
   },
   unwaive: (a) => { const role = roleById(a.r); setWaived(+a.d, a.r, false); logAudit("ROLE_ESSENTIAL_AGAIN", (role ? role.name : "") + " " + dateOf(+a.d)); touch(); },
-  openNote: () => { S.ui.noteDlg = { d: 0 }; },
+  openNote: (a) => { S.ui.noteDlg = { mode: "edit", d: +((a && a.d) || 0), text: "" }; },
+  dayNotes: (a) => { S.ui.noteDlg = { mode: "list", d: +a.d }; },
+  editNote: (a) => {
+    const n = (block().notes || []).find((x) => x.id === a.id); if (!n) return;
+    const d = dayLabels().findIndex((x) => x.iso === n.date);
+    S.ui.noteDlg = { mode: "edit", d: Math.max(d, 0), id: n.id, text: n.text };
+  },
   closeNote: () => { S.ui.noteDlg = null; },
+  noteFmt: (a) => {
+    const dlg = S.ui.noteDlg; const ta = document.getElementById("noteText"); if (!dlg || !ta) return;
+    const r = applyNoteFormat(ta.value, ta.selectionStart, ta.selectionEnd, a.k);
+    const dateEl = document.getElementById("noteDate");
+    const d = dateEl ? dayLabels().findIndex((x) => x.iso === dateEl.value) : dlg.d;
+    S.ui.noteDlg = { ...dlg, d: Math.max(d, 0), text: r.text };
+    setTimeout(() => { const el = document.getElementById("noteText"); if (el) { el.focus(); el.setSelectionRange(r.a, r.b); } }, 0);
+  },
   saveNote: () => {
     const dateEl = document.getElementById("noteDate"); const textEl = document.getElementById("noteText");
     const text = textEl ? textEl.value.trim() : "";
+    const id = S.ui.noteDlg && S.ui.noteDlg.id;
     if (!text) { toast("Type the note first."); return; }
-    if (!addNote(dateEl ? dateEl.value : "", text)) { toast("That note could not be saved."); return; }
+    const ok = id ? updateNote(id, dateEl ? dateEl.value : "", text) : addNote(dateEl ? dateEl.value : "", text);
+    if (!ok) { toast("That note could not be saved."); return; }
     S.ui.noteDlg = null;
-    logAudit("NOTE_ADDED", dateEl ? dateEl.value : "");
+    logAudit(id ? "NOTE_EDITED" : "NOTE_ADDED", dateEl ? dateEl.value : "");
     touch();
   },
-  delNote: (a) => { deleteNote(a.id); logAudit("NOTE_DELETED", ""); touch(); },
+  delNote: (a) => {
+    deleteNote(a.id); logAudit("NOTE_DELETED", "");
+    const dlg = S.ui.noteDlg;
+    if (dlg && dlg.mode === "list" && !notesForDay(dlg.d || 0).length) S.ui.noteDlg = null;
+    touch();
+  },
   assign: (a) => { assignRoleToPerson(+a.d, a.r, a.p || null); S.ui.sel = null; }
 };
 

@@ -1,4 +1,4 @@
-import { esc, fmt, fmtLong, SBG } from "./util.js";
+import { esc, fmt, fmtLong, SBG, noteHTML } from "./util.js";
 import {
   block, dayLabels, activePeople, roleById, groupById, roleColor, getStatus, isPresent, roleOfPerson,
   roleOfPersonOnDay, rosterDays, rolesForDay, unitName, stationName, vacatedEssential,
@@ -193,7 +193,7 @@ export function dayBriefHTML(brief) {
     `<tr><td class="p-2 whitespace-nowrap" style="background:${SBG[a.status] || "#EEEEEE"};color:#1f2937">${esc(a.note || a.status)}</td><td class="p-2 whitespace-nowrap">${esc(a.personName)}</td><td class="numcol numcol-e">${esc(a.employeeNo || "")}</td><td class="numcol numcol-s">${esc(a.shoulderNo || "")}</td></tr>`
   ).join("");
   const notes = (brief.notes || []).length
-    ? `<div class="day-brief-notes mt-4"><div class="text-sm font-semibold mb-1">Notes</div><ul class="text-sm list-disc pl-5">${brief.notes.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`
+    ? `<div class="day-brief-notes mt-4"><div class="text-sm font-semibold mb-1">Notes</div>${brief.notes.map((t) => `<div class="day-brief-note text-sm">${noteHTML(t)}</div>`).join("")}</div>`
     : "";
   return `<div id="printArea" class="bg-white text-black border border-base-300 rounded-box p-6 shadow-sm day-brief">
     ${header}
