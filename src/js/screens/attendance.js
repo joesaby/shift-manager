@@ -1,7 +1,8 @@
 import { esc, STAT, SBG } from "../util.js";
-import { D, block, dayLabels, isHoliday, toggleHoliday, activePeopleBySurname, essentialRolesForDay, isPresent, getStatus, statusCountsForDay, canRegenerate, setStatus, roleById, personById, markStale, dutyAwayNote, setDutyAwayNote } from "../model.js";
+import { D, block, dayLabels, isHoliday, toggleHoliday, activePeopleBySurname, essentialRolesForDay, isPresent, getStatus, statusCountsForDay, canRegenerate, setStatus, roleById, personById, markStale, dutyAwayNote, setDutyAwayNote, applyPlanner } from "../model.js";
 import { ph, noPeople, unitBanner } from "../ui-kit.js";
 import { logAudit } from "../audit.js";
+import { toast } from "../state.js";
 
 export function vAtt() {
   if (!D().people.length) return noPeople();
@@ -37,7 +38,13 @@ export const changes = {
   awayNote: (v, ds) => { setDutyAwayNote(ds.p, +ds.d, v); },
   shift: (v, ds) => { block().shifts[+ds.d] = v; markStale(); },
   holiday: (v, ds) => { if (isHoliday(ds.iso) !== v) toggleHoliday(ds.iso); },
-  start: (v) => { if (v) block().startDate = v; },
+  start: (v) => {
+    if (!v) return;
+    block().startDate = v;
+    /* H86: days planned in advance are already marked for the new dates. */
+    const n = applyPlanner();
+    if (n) { logAudit("PLANNER_APPLIED", n + " day(s) from the Planner"); toast("Marked " + n + " planned day" + (n === 1 ? "" : "s") + " from the Planner"); }
+  },
   allAL: (v, ds) => {
     const days = dayLabels();
     const status = v ? "Annual leave" : "Present";

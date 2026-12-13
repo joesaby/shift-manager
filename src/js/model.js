@@ -70,6 +70,7 @@ export function emptyData() {
       },
       history: []
     },
+    planner: [],
     audit: []
   };
 }
@@ -221,6 +222,8 @@ function normalizeV2(d) {
   if (!d.blocks) d.blocks = { current: null, history: [] };
   if (!d.blocks.history) d.blocks.history = [];
   if (!d.audit) d.audit = [];
+  /* H86: advance absences (additive). */
+  d.planner = cleanPlanned(d.planner);
   const c = d.blocks.current;
   if (!c.attendance) c.attendance = [];
   if (!c.assignments) c.assignments = [];
@@ -434,6 +437,55 @@ export function setDutyAwayNote(pid, d, text) {
   if (t) row.note = t; else delete row.note;
 }
 
+/* H86: Planner — `planner[] = { id, personId, from, to, statusId, note }` (ISO dates, to >= from). Kept outside any block.
+   Applied to Attendance when an entry is added and when the block start date changes: only days with no row yet are
+   filled, so anything set by hand wins. */
+export const PLAN_NOTE_MAX = 60;
+const PLAN_MAX_DAYS = 366;
+const isIsoDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + "T12:00:00"));
+export function cleanPlanned(raw) {
+  return (Array.isArray(raw) ? raw : [])
+    .filter((e) => e && typeof e.personId === "string" && isIsoDate(e.from) && isIsoDate(e.to || e.from) && (e.to || e.from) >= e.from
+      && e.statusId && e.statusId !== "present")
+    .map((e) => ({ id: e.id || uid(), personId: e.personId, from: e.from, to: e.to || e.from, statusId: e.statusId, note: String(e.note || "").trim().slice(0, PLAN_NOTE_MAX) }));
+}
+export const plannedList = () => (D().planner || []).slice().sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
+export function addPlanned(pid, from, to, label, note) {
+  const statusId = statusIdForLabel(label);
+  const end = to || from;
+  if (!personById(pid) || !isIsoDate(from) || !isIsoDate(end) || end < from || statusId === "present") return false;
+  if (!D().settings.statuses.some((s) => s.id === statusId)) return false;
+  if ((Date.parse(end) - Date.parse(from)) / 86400000 >= PLAN_MAX_DAYS) return false;
+  if (!Array.isArray(D().planner)) D().planner = [];
+  D().planner.push({ id: uid(), personId: pid, from, to: end, statusId, note: String(note || "").trim().slice(0, PLAN_NOTE_MAX) });
+  applyPlanner();
+  return true;
+}
+export function deletePlanned(id) {
+  D().planner = (D().planner || []).filter((e) => e.id !== id);
+}
+/** Mark planned absences on the current block's days that have no Attendance row yet. Returns the number of days marked. */
+export function applyPlanner() {
+  const b = block();
+  let n = 0;
+  (D().planner || []).forEach((e) => {
+    const p = personById(e.personId);
+    if (!p || p.active === false) return;
+    b.shifts.forEach((_, i) => {
+      const date = dateOf(i);
+      if (date < e.from || date > e.to) return;
+      if (b.attendance.some((a) => a.personId === e.personId && a.date === date)) return;
+      if (longTermSickOn(p, date)) return;
+      const row = { date, personId: e.personId, statusId: e.statusId };
+      if (e.statusId === "duty_away" && e.note) row.note = e.note;
+      b.attendance.push(row);
+      n++;
+    });
+  });
+  if (n) markStale();
+  return n;
+}
+
 /** H66: active people on day d per attendance status, in Attendance order (zero counts kept). */
 export function statusCountsForDay(d) {
   const ppl = activePeople();
@@ -484,6 +536,7 @@ export function removePersonEverywhere(pid) {
   const b = block();
   b.attendance = b.attendance.filter((a) => a.personId !== pid);
   b.assignments = b.assignments.filter((a) => a.personId !== pid);
+  D().planner = (D().planner || []).filter((e) => e.personId !== pid);
 }
 
 /* H76: people borrowed from another unit for the current block. Stored on the block, not in `people`, so
