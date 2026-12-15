@@ -305,3 +305,7 @@ tr.row-moved>td{animation:rowflash 1.4s ease-out}
 .note-gap{height:.5em}
 .day-brief-note{margin-bottom:.5rem;overflow-wrap:anywhere}
 .day-brief-notes{break-inside:auto}
+
+/* H88: gap between the supervisors and the rest of the team (roster, saved roster print, briefing sheet) */
+.rota tr.sup-gap td,.rota tr.brief-sup-gap td{height:10px;padding:0!important;border:0!important;background:#fff!important}
+@media print{.rota tr.sup-gap td,.rota tr.brief-sup-gap td{height:6px}}

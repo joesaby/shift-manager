@@ -2,7 +2,7 @@ import { esc, uid } from "../util.js";
 import { S, toast } from "../state.js";
 import {
   D, block, personById, setLongTermSick, clearLongTermSick, roleById, roleColor, qual, qualCount, setQual,
-  removePersonEverywhere, markStale, personLoadByMonth, currentMonthKey, monthLabel
+  removePersonEverywhere, setSupervisor, markStale, personLoadByMonth, currentMonthKey, monthLabel
 } from "../model.js";
 import { ph } from "../ui-kit.js";
 import { touch, askConfirm } from "../state.js";
@@ -46,6 +46,7 @@ function personMeta(p) {
   const bits = [];
   if (p.active === false) bits.push("Inactive");
   if (p.longTermSick) bits.push("Long-term sick");
+  if (p.supervisor) bits.push("Supervisor");
   if (p.probationer) bits.push("Probationer");
   if (p.fixedRoleId) {
     const r = roleById(p.fixedRoleId);
@@ -153,6 +154,7 @@ export function vPpl() {
         <label class="form-control ppl-shldr"><span class="label-text font-semibold">Shoulder no.</span><input class="input input-bordered" value="${esc(sel.shoulderNo || "")}" data-ch="pshldr" data-p="${sel.id}" inputmode="numeric" autocomplete="off"></label>
       </div>
       <label class="flex items-center gap-3"><input type="checkbox" class="toggle toggle-primary" ${sel.active !== false ? "checked" : ""} data-ch="pactive" data-p="${sel.id}"><span>Active (untick when someone leaves; use Long-term sick below for a long absence)</span></label>
+      <label class="flex items-center gap-3"><input type="checkbox" class="toggle toggle-primary" ${sel.supervisor ? "checked" : ""} data-ch="psup" data-p="${sel.id}"><span><b>Supervisor</b> (Sergeant: listed at the top of the roster and briefing sheet as Supervision, never given roles by Generate, left out of Duty stats and the Tally)</span></label>
       <label class="flex items-center gap-3"><input type="checkbox" class="toggle toggle-primary" ${sel.probationer ? "checked" : ""} data-ch="pprob" data-p="${sel.id}"><span><b>Probationer</b> (never put in the same probationer group on the same day as another Probationer, where it can be avoided)</span></label>
       <div class="lts-box">
         <label class="flex items-center gap-3"><input type="checkbox" class="toggle toggle-primary" ${sel.longTermSick ? "checked" : ""} data-ch="plts" data-p="${sel.id}"><span>Long-term sick</span></label>
@@ -217,6 +219,7 @@ export const changes = {
   plts: (v, ds) => { if (v) setLongTermSick(ds.p, block().startDate, ""); else clearLongTermSick(ds.p); },
   pltsFrom: (v, ds) => { const l = personById(ds.p).longTermSick; if (l && !setLongTermSick(ds.p, v, l.to)) toast("Start date is missing or after the end date."); },
   pltsTo: (v, ds) => { const l = personById(ds.p).longTermSick; if (l && !setLongTermSick(ds.p, l.from, v)) toast("End date can't be before the start date."); },
+  psup: (v, ds) => { setSupervisor(ds.p, !!v); logAudit(v ? "PERSON_SUPERVISOR_ON" : "PERSON_SUPERVISOR_OFF", (personById(ds.p) || {}).name || ds.p); },
   pprob: (v, ds) => { personById(ds.p).probationer = !!v; markStale(); },
   pactive: (v, ds) => { personById(ds.p).active = v; markStale(); }
 };

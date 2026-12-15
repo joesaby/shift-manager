@@ -1,5 +1,5 @@
 import { esc, STAT, SBG, fmt, iso } from "../util.js";
-import { D, activePeopleBySurname, personById, statusLabel, plannedList, addPlanned, deletePlanned } from "../model.js";
+import { D, everyoneBySurname, personById, statusLabel, plannedList, addPlanned, deletePlanned } from "../model.js";
 import { ph, noPeople } from "../ui-kit.js";
 import { logAudit } from "../audit.js";
 import { touch, toast } from "../state.js";
@@ -8,7 +8,7 @@ import { touch, toast } from "../state.js";
 export function vPlanner() {
   if (!D().people.length) return noPeople();
   const today = iso(new Date());
-  const people = activePeopleBySurname();
+  const people = everyoneBySurname();
   const reasons = STAT.filter((x) => x !== "Present");
   const rows = plannedList().map((e) => {
     const p = personById(e.personId);

@@ -4,7 +4,7 @@ import {
   roleOfPersonOnDay, rosterDays, rolesForDay, unitName, stationName, vacatedEssential,
   findHistoryIndexForStart, history, upsertHistoryEntry, snapshotBlockForHistory,
   historicRosterModel, personById, canEditHistory, canDeleteHistory, historyStart, loadHistoryForEdit,
-  isFilesRole, isMultiRole, dutyAwayNote, notesForDay, cleanNotes, essentialOn, cleanWaived, rolesInListOrder, borrowedPeople, activePeopleBySurname, overtimeDaysOf
+  isFilesRole, isMultiRole, dutyAwayNote, notesForDay, cleanNotes, essentialOn, cleanWaived, rolesInListOrder, borrowedPeople, activePeopleBySurname, everyoneBySurname, SUPERVISION_COLOR, SUPERVISION_LABEL, overtimeDaysOf
 } from "./model.js";
 import { LOGO_DATA_URI } from "../assets/logo.js";
 import { getSessionUser, logAudit } from "./audit.js";
@@ -15,7 +15,7 @@ export function buildSnapshot() {
   const days = dayLabels();
   const ros = rosterDays();
   /* H76: borrowed people (other units) follow the team as extra rows. */
-  const people = activePeopleBySurname().concat(borrowedPeople());
+  const people = everyoneBySurname().concat(borrowedPeople());
 
   const cells = people.map((p) => days.map((day, d) => {
     if (!isPresent(p, d)) {
@@ -25,6 +25,8 @@ export function buildSnapshot() {
       /* "was:" is screen-only (roster view); the printed / saved text stays the status. */
       return { kind: "status", text: dutyAwayNote(p.id, d) || st, color: SBG[st] || "#EEEEEE", wasRole: wasName || null };
     }
+    /* H88: a Present supervisor is on Supervision; Generate never gives them a role. */
+    if (p.supervisor) return { kind: "supervision", text: SUPERVISION_LABEL, color: SUPERVISION_COLOR };
     const rid = ros ? roleOfPerson(ros[d], p.id) : null;
     if (rid) {
       const role = roleById(rid) || { name: "", groupId: "" };
@@ -62,6 +64,7 @@ export function buildSnapshot() {
       employeeNo: p.employeeNo || "",
       shoulderNo: p.shoulderNo || "",
       ...(p.borrowed ? { borrowed: true } : {}),
+      ...(p.supervisor ? { supervisor: true } : {}),
       ...overtimeOf(p)
     })),
     cells,
@@ -87,9 +90,13 @@ export function buildDayBrief(d) {
   const listPos = {};
   rolesInListOrder().forEach((r, i) => { listPos[r.id] = i; });
   if (day && ros) {
-    activePeopleBySurname().concat(borrowedPeople()).forEach((p) => {
+    everyoneBySurname().concat(borrowedPeople()).forEach((p) => {
       if (!isPresent(p, d)) {
         away.push({ personName: p.name, status: getStatus(p.id, d), note: dutyAwayNote(p.id, d), employeeNo: p.employeeNo || "", shoulderNo: p.shoulderNo || "" });
+        return;
+      }
+      if (p.supervisor) {
+        rows.push({ roleId: "", roleName: SUPERVISION_LABEL, groupSort: -1, sortOrder: -1, listPos: -1, supervisor: true, personName: p.name, employeeNo: p.employeeNo || "", shoulderNo: p.shoulderNo || "", color: SUPERVISION_COLOR });
         return;
       }
       const rid = roleOfPerson(ros[d], p.id);
@@ -187,8 +194,11 @@ export function dayBriefHTML(brief) {
     : "Briefing sheet";
   const header = `<div class="flex items-center gap-3 mb-4"><img src="${LOGO_DATA_URI}" alt="An Garda Síochána" class="w-12 h-12 object-contain shrink-0" width="48" height="48"><div><div class="text-xs font-semibold uppercase tracking-wide opacity-70">An Garda Síochána</div>${unitLine}<h2 class="text-xl font-semibold">${esc(title)}</h2></div><div class="print-title">Duty Detail</div></div>${printStampHTML()}`;
   const head = `<tr><th class="bg-neutral text-neutral-content text-left p-2">Role</th><th class="bg-neutral text-neutral-content text-left p-2">Name</th><th class="bg-neutral text-neutral-content numcol numcol-e">Employee no.</th><th class="bg-neutral text-neutral-content numcol numcol-s">Shoulder no.</th></tr>`;
-  const rows = (brief.rows || []).map((r) =>
+  const briefRows = brief.rows || [];
+  const lastSup = briefRows.reduce((m, r, i) => (r.supervisor ? i : m), -1);
+  const rows = briefRows.map((r, i) =>
     `<tr><td class="p-2 font-semibold whitespace-nowrap" style="background:${r.color};color:#1f2937">${esc(r.roleName)}</td><td class="p-2 whitespace-nowrap">${esc(r.personName)}</td><td class="numcol numcol-e">${esc(r.employeeNo || "")}</td><td class="numcol numcol-s">${esc(r.shoulderNo || "")}</td></tr>`
+    + (i === lastSup && i < briefRows.length - 1 ? '<tr class="brief-sup-gap"><td colspan="4"></td></tr>' : "")
   ).join("") + (brief.away || []).map((a) =>
     `<tr><td class="p-2 whitespace-nowrap" style="background:${SBG[a.status] || "#EEEEEE"};color:#1f2937">${esc(a.note || a.status)}</td><td class="p-2 whitespace-nowrap">${esc(a.personName)}</td><td class="numcol numcol-e">${esc(a.employeeNo || "")}</td><td class="numcol numcol-s">${esc(a.shoulderNo || "")}</td></tr>`
   ).join("");
@@ -351,6 +361,8 @@ function rotaHTMLPersonDay(snap, editable) {
   const numHead = `<tr><th class="bg-neutral text-neutral-content text-left p-2 stickycol">Person</th>${withNums
     ? '<th class="bg-neutral text-neutral-content numcol numcol-e">Employee no.</th><th class="bg-neutral text-neutral-content numcol numcol-s">Shoulder no.</th>'
     : ""}${head}</tr>`;
+  const lastSupIdx = snap.people.reduce((m, p, i) => (p.supervisor ? i : m), -1);
+  const gapCols = snap.days.length + (withNums ? 3 : 1);
   const rows = snap.people.map((p, pi) => {
     const cells = snap.cells[pi].map((c, d) => {
       if (c.kind === "spare") {
@@ -365,7 +377,8 @@ function rotaHTMLPersonDay(snap, editable) {
       ? `<td class="numcol numcol-e">${esc(p.employeeNo || "")}</td><td class="numcol numcol-s">${esc(p.shoulderNo || "")}</td>`
       : "";
     const ot = p.overtime ? ` <span class="overtime-tag">${esc(overtimeLabel(p))}</span>` : "";
-    return `<tr><td class="p-2 font-semibold whitespace-nowrap stickycol">${esc(p.name)}${ot}</td>${nums}${cells}</tr>`;
+    return `<tr><td class="p-2 font-semibold whitespace-nowrap stickycol">${esc(p.name)}${ot}</td>${nums}${cells}</tr>`
+      + (pi === lastSupIdx && pi < snap.people.length - 1 ? `<tr class="sup-gap"><td colspan="${gapCols}"></td></tr>` : "");
   }).join("");
   const unfBits = snap.days.map((d, i) => (snap.unfilled && snap.unfilled[i] && snap.unfilled[i].length) ? `${d.label}: ${snap.unfilled[i].join(", ")}` : "").filter(Boolean);
   const unf = unfBits.length ? `<div class="text-xs text-error mb-2 print:mb-1">Unfilled — ${esc(unfBits.join(" · "))}</div>` : "";

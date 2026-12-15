@@ -294,10 +294,27 @@ export const groupById = (id) => D().groups.find((g) => g.id === id) || { name: 
 export const DEFAULT_ROLE_COLOR = "#BFDBFE";
 /** H20: print / roster colour of a role (by id or object). */
 export const roleColor = (r) => { const ro = typeof r === "string" ? roleById(r) : r; return (ro && ro.color) || "#E5E7EB"; };
-export const activePeople = () => D().people.filter((p) => p.active !== false);
+/** H88: supervisors (Sergeants) are ticked on People; they are never given roles and are not part of the team lists, counts or stats. */
+export const isSupervisor = (p) => !!(p && p.supervisor);
+export const SUPERVISION_COLOR = "#FFF1B8";
+export const SUPERVISION_LABEL = "Supervision";
+export const activePeople = () => D().people.filter((p) => p.active !== false && !p.supervisor);
+const bySurname = (a, b) => surnameOf(a.name).localeCompare(surnameOf(b.name), "en-IE") || String(a.name).localeCompare(String(b.name), "en-IE");
 /** H34: the same people by surname, then given name, for every list the manager reads (the stored order is untouched). */
-export const activePeopleBySurname = () => activePeople().sort((a, b) =>
-  surnameOf(a.name).localeCompare(surnameOf(b.name), "en-IE") || String(a.name).localeCompare(String(b.name), "en-IE"));
+export const activePeopleBySurname = () => activePeople().sort(bySurname);
+export const supervisorsBySurname = () => D().people.filter((p) => p.active !== false && p.supervisor).sort(bySurname);
+/** H88: supervisors first, then the team — Attendance, Planner, roster rows. */
+export const everyoneBySurname = () => supervisorsBySurname().concat(activePeopleBySurname());
+export function setSupervisor(pid, on) {
+  const p = personById(pid);
+  if (!p || p.borrowed) return;
+  if (on) {
+    p.supervisor = true; p.fixedRoleId = null;
+    const b = block();
+    b.assignments = b.assignments.filter((a) => a.personId !== pid);
+  } else delete p.supervisor;
+  markStale();
+}
 
 /** H73: the Files role, or null if not configured. */
 export const filesRole = () => D().roles.find((r) => r.files) || null;
@@ -1218,7 +1235,7 @@ export function roleHistory(rid, n, today) {
     shift: shiftOn[date] || "",
     people: mine.filter((r) => r.date === date).map((r) => nameOf(r.personId)).sort((a, b) => a.localeCompare(b, "en-IE"))
   }));
-  const people = D().people.filter((p) => p.active !== false && qual(p, rid)).map((p) => {
+  const people = D().people.filter((p) => p.active !== false && !p.supervisor && qual(p, rid)).map((p) => {
     const own = mine.filter((r) => r.personId === p.id);
     return { person: p, n: own.filter((r) => inWindow.has(r.date)).length, last: own.reduce((m, r) => (!m || r.date > m ? r.date : m), null) };
   }).sort((a, b) => b.n - a.n || a.person.name.localeCompare(b.person.name, "en-IE"));
@@ -1239,7 +1256,7 @@ export function suggestForRole(d, rid, limit = 3) {
   const windowStart = iso(from);
   const mine = scan.rows.filter((r) => r.roleId === rid);
   const out = [];
-  D().people.forEach((p) => {
+  activePeople().forEach((p) => {
     if (!isPresent(p, d) || !canDoOn(p, rid, d)) return;
     const own = mine.filter((r) => r.personId === p.id);
     const heldId = days ? roleOfPerson(days[d], p.id) : null;
@@ -1404,7 +1421,7 @@ export function personLoadForRange(pid, range) {
 
 /** Team rows for a date range */
 export function teamLoadForRange(range) {
-  return D().people.map((p) => {
+  return D().people.filter((p) => !p.supervisor).map((p) => {
     const m = personLoadForRange(p.id, range);
     return { person: p, duties: m.duties, day: m.day, night: m.night, hard: m.hard, groups: m.groups, roles: m.roles };
   }).filter((r) => r.duties > 0 || r.person.active !== false)

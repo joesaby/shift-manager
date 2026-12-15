@@ -25,6 +25,8 @@ How the requirements in [`Shift_Manager_PRD.md`](Shift_Manager_PRD.md) are built
 
 ---
 
+**H88** — **Supervisors:** a **Supervisor** toggle on People sets `people[].supervisor = true` (`setSupervisor`, `model.js`; it also removes their current assignments and fixed role and marks the roster stale; unticking deletes the key). `activePeople()` now excludes supervisors, so Generate, the Attendance "x present, y roles to fill" count, `statusCountsForDay` (Tally and day-header chips), Suggest and Duty stats (`teamLoadForRange`, role history) never see them; `supervisorsBySurname()` and `everyoneBySurname()` (supervisors first) feed Attendance, Planner and the roster rows. In `buildSnapshot` a Present supervisor's cell is `{ kind: "supervision", text: "Supervision", color: SUPERVISION_COLOR }` (light gold `#FFF1B8`, fixed); any other day uses the normal status cell (blue, Duty away shows its typed reason), so leave, sick and court work exactly as for everyone; `people[]` carries `supervisor: true`. The roster screen and the saved-roster print (`rotaHTMLPersonDay`) add a `sup-gap` spacer row after the last supervisor; supervisor cells have no drag, add-role or OT controls. `buildDayBrief` puts supervisors first as rows named **Supervision** (`supervisor: true`), `dayBriefHTML` adds a `brief-sup-gap` row after them; a supervisor who is away appears in the away rows like anyone else
+
 ### S2 · Qualifications and fixed role
 
 **H2** — Per person: qualification ticks for every role (People screen — the only place "who can do what" is set). **Select all** / **Clear all** buttons above the ticks set every role at once (then untick the one or two they can't do)

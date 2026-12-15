@@ -127,6 +127,7 @@ export function vRos() {
     return `<td class="p-1 unalloc-cell" data-drop-day="${d}"><div class="parking-chips">${chips}</div>${waivedNote}</td>`;
   }).join("")}</tr>`;
 
+  const lastSupIdx = snap.people.reduce((m, p, i) => (p.supervisor ? i : m), -1);
   const rows = snap.people.map((p, pi) => {
     const cells = snap.cells[pi].map((c, d) => {
       const myRole = ros ? roleOfPerson(ros[d], p.id) : null;
@@ -138,6 +139,10 @@ export function vRos() {
       const hot = personHot || chipHot || selHot || chipSelHot;
       const dimChip = dragRole && +dragDay === d && !canTakeParkedRole(d, dragRole, p.id);
       const dimPerson = dragPid && +dragDay === d && dragPid !== p.id && !canDropPersonOnPerson(d, dragPid, p.id);
+
+      if (c.kind === "supervision") {
+        return `<td class="p-2 text-center text-sm font-medium" style="background:${c.color};color:#1f2937">${esc(c.text)}</td>`;
+      }
 
       if (c.kind === "status") {
         return `<td class="p-2 text-center text-sm font-medium ${dimChip || dimPerson ? "drop-dim" : ""}" style="background:${c.color};color:#1f2937">${esc(c.text)}${c.wasRole ? `<div class="text-xs font-normal opacity-70 no-print">was: ${esc(c.wasRole)}</div>` : ""}</td>`;
@@ -165,14 +170,14 @@ export function vRos() {
       </td>`;
     }).join("");
     return `<tr class="${p.id === rowSel ? "row-sel" : ""}">
-      <td class="p-2 font-semibold whitespace-nowrap stickycol rowpick" data-act="pickRow" data-p="${p.id}" title="Click to highlight this row; ↑ ↓ change row, Esc or click again to clear" aria-selected="${p.id === rowSel}">${esc(p.name)}${p.overtime ? `<span class="overtime-tag role-print-only">${esc(overtimeLabel(p))}</span>` : ""}${p.borrowed ? "" : otTicks(p.id, snap.days)}</td>
+      <td class="p-2 font-semibold whitespace-nowrap stickycol rowpick" data-act="pickRow" data-p="${p.id}" title="Click to highlight this row; ↑ ↓ change row, Esc or click again to clear" aria-selected="${p.id === rowSel}">${esc(p.name)}${p.overtime ? `<span class="overtime-tag role-print-only">${esc(overtimeLabel(p))}</span>` : ""}${p.borrowed || p.supervisor ? "" : otTicks(p.id, snap.days)}</td>
       ${p.borrowed
     ? `<td class="numcol numcol-e borrowed-ctl-cell"><span class="role-print-only">${esc(p.employeeNo || "")}</span><span class="borrowed-ctl no-print"><span class="borrowed-tag no-print"${p.employeeNo || p.shoulderNo ? ` title="${esc([p.employeeNo ? "Employee no. " + p.employeeNo : "", p.shoulderNo ? "Shoulder no. " + p.shoulderNo : ""].filter(Boolean).join(" · "))}"` : ""}>Borrowed</span><label class="borrowed-ot no-print" title="Print Overtime beside this name"><input type="checkbox" data-act="toggleOvertime" data-p="${p.id}"${p.overtime ? " checked" : ""}> Overtime</label><button type="button" class="borrowed-remove no-print" data-act="removeBorrowed" data-p="${p.id}" title="Remove ${esc(p.name)} from this roster" aria-label="Remove ${esc(p.name)} from this roster">×</button></span></td>
       <td class="numcol numcol-s"><span class="role-print-only">${esc(p.shoulderNo || "")}</span></td>`
     : `<td class="numcol numcol-e">${esc(p.employeeNo || "")}</td>
       <td class="numcol numcol-s">${esc(p.shoulderNo || "")}</td>`}
       ${cells}
-    </tr>`;
+    </tr>${pi === lastSupIdx && pi < snap.people.length - 1 ? `<tr class="sup-gap"><td colspan="${snap.days.length + 3}"></td></tr>` : ""}`;
   }).join("");
 
   const hint = sel && sel.kind === "role"
