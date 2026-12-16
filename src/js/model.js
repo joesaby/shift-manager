@@ -305,6 +305,9 @@ export const activePeopleBySurname = () => activePeople().sort(bySurname);
 export const supervisorsBySurname = () => D().people.filter((p) => p.active !== false && p.supervisor).sort(bySurname);
 /** H88: supervisors first, then the team — Attendance, Planner, roster rows. */
 export const everyoneBySurname = () => supervisorsBySurname().concat(activePeopleBySurname());
+/** H88: roster / briefing order — supervisors (own, then borrowed), then the team, then other borrowed people. */
+export const rosterPeople = () => supervisorsBySurname()
+  .concat(borrowedPeople().filter((p) => p.supervisor), activePeopleBySurname(), borrowedPeople().filter((p) => !p.supervisor));
 export function setSupervisor(pid, on) {
   const p = personById(pid);
   if (!p || p.borrowed) return;
@@ -572,12 +575,13 @@ export const borrowedPeople = () => ((D().blocks && D().blocks.current && D().bl
 const sameName = (a, b) => a.trim().toLowerCase() === String(b || "").trim().toLowerCase();
 
 /** Add a borrowed person by typed name (+ optional employee / shoulder no.); null when blank or the name is already on the roster. */
-export function addBorrowed(name, employeeNo, shoulderNo) {
+export function addBorrowed(name, employeeNo, shoulderNo, supervisor = false) {
   const n = String(name || "").trim().slice(0, 40);
   if (!n) return null;
   if (D().people.some((p) => p.active !== false && sameName(n, p.name)) || borrowedPeople().some((p) => sameName(n, p.name))) return null;
   const p = { id: "bw_" + uid(), name: n, active: true, fixedRoleId: null, borrowed: true,
     employeeNo: String(employeeNo || "").trim().slice(0, 20), shoulderNo: String(shoulderNo || "").trim().slice(0, 20) };
+  if (supervisor) p.supervisor = true;  // H88: a supervisor from another unit, listed with the supervisors
   block().borrowed.push(p);
   return p;
 }

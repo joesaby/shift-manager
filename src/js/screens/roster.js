@@ -187,7 +187,7 @@ export function vRos() {
       : `<div class="text-sm opacity-70 no-print mb-2">Drag a parking-lot chip onto a person to fill a vacated essential role (or click chip, then person). Drag people to swap. × unassigns.</div>`;
 
   /* H76: screen-only; borrowed people appear as extra rows at the bottom of the table. */
-  const borrowBar = `<div class="borrow-bar no-print"><label for="newBorrowed" class="text-sm opacity-70">Short-staffed? Add someone borrowed from another unit</label><input id="newBorrowed" class="input input-bordered input-sm w-48" maxlength="40" placeholder="Name" autocomplete="off"><input id="newBorrowedEmp" class="input input-bordered input-sm borrowed-num" maxlength="20" placeholder="Employee no." inputmode="numeric" autocomplete="off" aria-label="Employee number (optional)"><input id="newBorrowedShldr" class="input input-bordered input-sm borrowed-num" maxlength="20" placeholder="Shoulder no." inputmode="numeric" autocomplete="off" aria-label="Shoulder number (optional)"><button type="button" class="btn btn-sm btn-outline" data-act="addBorrowed">Add to roster</button></div>`;
+  const borrowBar = `<div class="borrow-bar no-print"><label for="newBorrowed" class="text-sm opacity-70">Short-staffed? Add someone borrowed from another unit</label><input id="newBorrowed" class="input input-bordered input-sm w-48" maxlength="40" placeholder="Name" autocomplete="off"><input id="newBorrowedEmp" class="input input-bordered input-sm borrowed-num" maxlength="20" placeholder="Employee no." inputmode="numeric" autocomplete="off" aria-label="Employee number (optional)"><input id="newBorrowedShldr" class="input input-bordered input-sm borrowed-num" maxlength="20" placeholder="Shoulder no." inputmode="numeric" autocomplete="off" aria-label="Shoulder number (optional)"><label class="borrowed-sup text-sm" title="Tick for a Sergeant from another unit: listed with the supervisors as Supervision"><input type="checkbox" id="newBorrowedSup"> Supervisor</label><button type="button" class="btn btn-sm btn-outline" data-act="addBorrowed">Add to roster</button></div>`;
 
   return `${toolbar}
     ${isStale() ? `<div role="alert" class="alert alert-warning no-print roster-alert"><span>Roles or Day/Night setup changed since this roster was generated. Manual edits are kept until you Start over / Regenerate (that reshuffles everyone).</span></div>` : ""}
@@ -324,7 +324,8 @@ export const actions = {
     const n = el ? el.value.trim() : "";
     if (!n) { toast("Type the person's name first."); return; }
     const val = (id) => { const e = document.getElementById(id); return e ? e.value : ""; };
-    const p = addBorrowed(n, val("newBorrowedEmp"), val("newBorrowedShldr"));
+    const supEl = document.getElementById("newBorrowedSup");
+    const p = addBorrowed(n, val("newBorrowedEmp"), val("newBorrowedShldr"), !!(supEl && supEl.checked));
     if (!p) { toast(n + " is already on this roster."); return; }
     S.ui.rowSel = p.id;
     logAudit("BORROWED_ADDED", n);
