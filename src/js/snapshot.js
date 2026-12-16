@@ -4,7 +4,7 @@ import {
   roleOfPersonOnDay, rosterDays, rolesForDay, unitName, stationName, vacatedEssential,
   findHistoryIndexForStart, history, upsertHistoryEntry, snapshotBlockForHistory,
   historicRosterModel, personById, canEditHistory, canDeleteHistory, historyStart, loadHistoryForEdit,
-  isFilesRole, isMultiRole, dutyAwayNote, notesForDay, cleanNotes, essentialOn, cleanWaived, rolesInListOrder, borrowedPeople, activePeopleBySurname, everyoneBySurname, SUPERVISION_COLOR, SUPERVISION_LABEL, overtimeDaysOf
+  isFilesRole, isMultiRole, dutyAwayNote, notesForDay, cleanNotes, essentialOn, cleanWaived, rolesInListOrder, borrowedPeople, activePeopleBySurname, rosterPeople, SUPERVISION_COLOR, SUPERVISION_LABEL, overtimeDaysOf
 } from "./model.js";
 import { LOGO_DATA_URI } from "../assets/logo.js";
 import { getSessionUser, logAudit } from "./audit.js";
@@ -15,7 +15,7 @@ export function buildSnapshot() {
   const days = dayLabels();
   const ros = rosterDays();
   /* H76: borrowed people (other units) follow the team as extra rows. */
-  const people = everyoneBySurname().concat(borrowedPeople());
+  const people = rosterPeople();
 
   const cells = people.map((p) => days.map((day, d) => {
     if (!isPresent(p, d)) {
@@ -90,7 +90,7 @@ export function buildDayBrief(d) {
   const listPos = {};
   rolesInListOrder().forEach((r, i) => { listPos[r.id] = i; });
   if (day && ros) {
-    everyoneBySurname().concat(borrowedPeople()).forEach((p) => {
+    rosterPeople().forEach((p) => {
       if (!isPresent(p, d)) {
         away.push({ personName: p.name, status: getStatus(p.id, d), note: dutyAwayNote(p.id, d), employeeNo: p.employeeNo || "", shoulderNo: p.shoulderNo || "" });
         return;

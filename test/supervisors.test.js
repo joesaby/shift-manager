@@ -12,7 +12,7 @@ globalThis.window = globalThis.window || {};
 
 const { S } = await import("../src/js/state.js");
 const M = await import("../src/js/model.js");
-const { migrateToV2, block, setStatus, setDutyAwayNote, setSupervisor, activePeople, supervisorsBySurname, statusCountsForDay, rosterDays, teamLoadForRange, SUPERVISION_COLOR } = M;
+const { migrateToV2, addBorrowed, block, setStatus, setDutyAwayNote, setSupervisor, activePeople, supervisorsBySurname, statusCountsForDay, rosterDays, teamLoadForRange, SUPERVISION_COLOR } = M;
 const { generate } = await import("../src/js/generator.js");
 const { buildSnapshot, buildDayBrief, dayBriefHTML, rotaHTML } = await import("../src/js/snapshot.js");
 
@@ -103,5 +103,34 @@ describe("H88 supervisors", () => {
 
   it("a file saved before supervisors existed opens with nobody a supervisor", () => {
     assert.ok(!S.data.people.some((p) => p.id !== "s1" && p.supervisor));
+  });
+
+  it("a supervisor from another unit can be added for this block; listed with the supervisors as Supervision", () => {
+    generate();
+    const v = addBorrowed("Visiting Sgt", "77", "88", true);
+    assert.equal(v.supervisor, true);
+    const snap = buildSnapshot();
+    assert.deepEqual(snap.people.slice(0, 2).map((p) => p.name), ["Sam Sergeant", "Visiting Sgt"]);
+    assert.equal(snap.people[1].borrowed, true);
+    assert.equal(snap.cells[1][0].text, "Supervision");
+    assert.equal((rotaHTML(snap).match(/class="sup-gap"/g) || []).length, 1);
+    assert.ok(rotaHTML(snap).indexOf("Visiting Sgt") < rotaHTML(snap).indexOf("sup-gap"));
+  });
+
+  it("a borrowed supervisor is on the briefing sheet among the supervisors and never given a role", () => {
+    generate();
+    addBorrowed("Visiting Sgt", "77", "88", true);
+    const brief = buildDayBrief(0);
+    assert.deepEqual(brief.rows.slice(0, 2).map((r) => r.personName), ["Sam Sergeant", "Visiting Sgt"]);
+    assert.ok(brief.rows.slice(0, 2).every((r) => r.roleName === "Supervision"));
+    assert.ok(!block().assignments.some((a) => a.personId === block().borrowed[0].id));
+  });
+
+  it("an ordinary borrowed person still goes at the bottom", () => {
+    generate();
+    addBorrowed("Visiting Cst", "", "");
+    const snap = buildSnapshot();
+    assert.equal(snap.people[snap.people.length - 1].name, "Visiting Cst");
+    assert.ok(!snap.people[snap.people.length - 1].supervisor);
   });
 });
