@@ -166,12 +166,26 @@ export function vStart() {
       </div>
     </details>
     <details class="home-details">
+      <summary>Keeping the data on a shared drive or SharePoint</summary>
+      <div class="home-details-body">
+        <p class="mb-2">Keep Shift Manager itself on this computer (the Desktop is fine) and put only the <b>data folder</b> in the shared place. Choose folder can't open a web address, and the browser refuses drive or site "roots" with <i>"contains system files"</i>.</p>
+        <ol class="list-decimal ml-5 space-y-2">
+          <li><b>Give the shared folder a drive letter.</b> In File Explorer click <b>This PC</b>, then the three dots <b>(…)</b> and <b>Map network drive</b>. Pick a letter (for example Z:), paste the folder's path and click <b>Finish</b>.</li>
+          <li><b>SharePoint or Teams library instead?</b> Open the library in the browser and click <b>Sync</b>. It then appears in File Explorer under <b>OneDrive - your organisation</b>. Right-click the folder and choose <b>Always keep on this device</b>.</li>
+          <li>Inside that drive or synced folder, <b>make a new folder for the unit</b> (for example <i>Unit D data</i>) and click <b>Choose folder</b> on that new folder, not on the drive or library itself.</li>
+          <li>Still refused? Use <b>Save file</b> and <b>Open file</b> and save into the shared folder instead.</li>
+        </ol>
+        <p class="text-xs opacity-60 mt-2 mb-0">Only one person should use a unit's data at a time, or you can end up with two conflicting copies. Microsoft's help: search "map a network drive in Windows" and "sync SharePoint files" on support.microsoft.com.</p>
+      </div>
+    </details>
+    <details class="home-details">
       <summary>Tips</summary>
       <div class="home-details-body">
         <ul class="list-disc ml-5 space-y-2 mb-0">
           <li><b>Clear everything</b> wipes in-app data and the browser backup — not a JSON file already saved elsewhere.</li>
           <li>Older data files open fine; the app upgrades them on open.</li>
           <li>Chrome or Edge is best for Choose folder. Open / Save file works in other modern browsers.</li>
+          <li>No printer or "Print to PDF"? Use <b>Save as PDF</b> beside Print on Roster and in the Log, or <b>PDF</b> beside a day's briefing sheet. The file goes to your Downloads folder.</li>
           <li>Opening the HTML by double-click (<code>file://</code>) is fine; use Choose folder or Open file for data.</li>
           <li>Workspace saves also write under <code>backups/</code>. Keep the folder on a shared drive that is already backed up.</li>
         </ul>

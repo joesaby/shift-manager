@@ -10,6 +10,8 @@ Built for An Garda Síochána shift managers. See [`SECURITY.md`](SECURITY.md), 
 2. Unzip and open `shift-manager.html` in **Chrome** or **Edge** (Firefox works for most features; **Choose folder** needs Chromium).
 3. On **Home**, set **Unit name** and **Manager name**, then **Choose folder** — one folder per unit.
 
+**No printer or "Print to PDF"?** Use **Save as PDF** beside **Print in colour** on Roster and in the Log, or **PDF** beside a day's briefing **Print** button. It makes the same page as the print layout, saved to your Downloads folder, with no print dialog and nothing sent anywhere. The text in these PDFs is a picture, so it can't be selected or searched.
+
 Data stays in that folder (`shift-manager-data.json`, `backups/`, `logs/`). You can also use **Save file** / **Open file**; the browser keeps a local backup.
 
 ### Shared drives, SharePoint and document libraries
