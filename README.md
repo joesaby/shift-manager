@@ -12,15 +12,16 @@ Built for An Garda Síochána shift managers. See [`SECURITY.md`](SECURITY.md), 
 
 Data stays in that folder (`shift-manager-data.json`, `backups/`, `logs/`). You can also use **Save file** / **Open file**; the browser keeps a local backup.
 
-### Shared drives and SharePoint / Teams libraries
+### Shared drives, SharePoint and document libraries
 
 Keep `shift-manager.html` on the laptop (for example the Desktop), not inside the shared location, and keep the **data folder** in the shared location.
 
-- **Choose folder** needs a real folder on the computer. It cannot open a SharePoint web address, and Edge/Chrome refuse some locations with "Can't open this folder because it contains system files" (drive or share roots, and Documents/Desktop-type folders).
-- **SharePoint or Teams library:** in the library click **Sync** so it appears under `OneDrive - <your organisation>` in Explorer. Right-click the unit's folder and choose **Always keep on this device**.
-- Inside it, create a sub-folder for the unit (for example `Unit D data`) and **Choose folder** on that sub-folder, not on the library or its top folder.
-- If the browser still refuses the folder, use **Save file** / **Open file** on the synced folder instead.
-- Only one person should edit a unit's data at a time. If two people save, OneDrive may create a conflicted copy of `shift-manager-data.json`.
+- **Choose folder** needs a real folder on the computer. It cannot open a web address (`https://…`) or a `\\server@SSL\…` WebDAV path typed in, and Edge/Chrome refuse some locations with "Can't open this folder because it contains system files" (drive or share roots, and Documents/Desktop-type folders).
+- **Give the library a drive letter first.** In File Explorer choose **This PC → Map network drive**, pick a letter, and paste the library folder's path. Then **Choose folder** from that drive letter.
+- **SharePoint / Teams library:** click **Sync** in the library so it appears under `OneDrive - <your organisation>` in Explorer, then right-click the folder and choose **Always keep on this device**.
+- Either way, create a sub-folder for the unit (for example `Unit D data`) and choose **that sub-folder**, not the drive, library or its top folder.
+- If the browser still refuses the folder, use **Save file** / **Open file** on the shared folder instead. This does not use the folder picker.
+- Only one person should edit a unit's data at a time. If two people save, the shared drive or OneDrive may create a conflicted copy of `shift-manager-data.json`.
 
 ## Setup (once per unit)
 
