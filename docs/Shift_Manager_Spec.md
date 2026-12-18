@@ -181,6 +181,8 @@ A **newly created role** (Add role, or Paste many on Roles) starts with **everyo
 
 **H52** — When unsaved, Print becomes **Save & print** (save first, then print). When saved, Print uses the existing `#printArea` (no separate render path)
 
+**H89** — **Save as PDF (offline, no library).** Roster toolbar **Save as PDF** (`data-act="savePdf"`, beside Print), Log view **Save as PDF**, and a **PDF** button after each day's Print button in the Briefing sheet bar (`pdfDay`). `pdfexport.js` puts the print markup (`#printArea` outerHTML, or `dayBriefHTML` for a day) in a hidden iframe, switches on the `@media print` rules from every stylesheet (dropping `body *` visibility rules and `@page`), serialises it into an SVG `foreignObject`, draws that onto a canvas at 2x (via a **data:** URL; a blob: URL taints the canvas in Chrome/Edge) and slices it into A4 pages (landscape for roster/log, portrait for a day sheet). `pdf.js` (`buildPdf`) wraps each page JPEG in a hand-written PDF (one DCT image per page, no dependency; tested in `test/pdf-export.test.js`) and the file downloads as `<unit> duty detail <date>.pdf` (`pdfFileName`). **Save as PDF** on an unsaved roster saves it first, like Save & print. The text in the PDF is a picture, not selectable. No network, no storage, no schema change; if rendering fails a toast says to use Print instead
+
 
 ---
 
@@ -246,6 +248,7 @@ A **newly created role** (Add role, or Paste many on Roles) starts with **everyo
 
 **H27** — Folder audit lines under `logs/YYYY/MM/DD/audit_log.txt` for milestones
 
+**H90** — **Shared-drive help on Home.** A collapsible **Keeping the data on a shared drive or SharePoint** block (`start.js`, `.home-details`, before Tips) tells a manager to keep the HTML on the computer and only the data folder in the shared place, to give it a drive letter (File Explorer → This PC → … → Map network drive) or **Sync** a SharePoint / Teams library and choose **Always keep on this device**, to pick a new sub-folder rather than a drive or library root (the browser's "contains system files" refusal), and to fall back to Save file / Open file. Text only; the folder picker is unchanged (`showDirectoryPicker` cannot take a URL)
 
 ---
 

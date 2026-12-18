@@ -145,6 +145,8 @@ Written from the shift manager's side: **As a shift manager, I …**. Grouped by
 | H39 | Must | As a shift manager, I get a clean one-page A4 landscape print, without the parking lot, drag handles or highlights. | S10 |
 | H57 | Must | As a shift manager, I get the print scaled to fit one page for typical team sizes (20–45 people) while staying readable. | S10 |
 | H52 | Must | As a shift manager, I print only what's saved: if there are unsaved changes the button says "Save & print" and saves first. | S10 |
+| H89 | Should | As a shift manager, I can save the roster, a saved rota or a day's briefing sheet as a PDF file straight from the app, so I can still produce a PDF when my computer has no "Print to PDF" printer. | S10 |
+| H90 | Should | As a shift manager, I can read in the app how to keep a unit's data folder on a shared drive or a SharePoint library (map a drive, or sync the library), and what to do when the browser says the folder "contains system files". | S15 |
 | H65 | Must | As a shift manager, I can switch on black borders for the printed grid when I want it crisper. | S10 |
 | H72 | Must | As a shift manager, I can print a one-page briefing sheet for a single day, in the same order as the Roles and groups list, with those away listed at the bottom — without having to save first. | S11 |
 | H82 | Should | As a shift manager, I can create a note against any shift in the block (for example, who covered a role for an hour or two), so it is recorded without changing roles or the roster; it prints at the bottom of that day's briefing sheet and never on the printed roster. | S11 |

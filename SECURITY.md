@@ -61,6 +61,7 @@ Treat the workspace folder and any JSON / CSV / printouts as **official records*
 
 - Shared PCs: use a dedicated browser profile or clear site data when finished; prefer a unit folder on an approved share rather than relying on `localStorage`.  
 - Shared network folders: last writer wins; coordinate who edits.  
+- **Save as PDF** builds the file inside the page (no library, no network) and downloads it through the browser; nothing is uploaded. The PDF holds the same duty data as the printout, so treat it like a printout.
 - Device loss / malware: same risk as any local Office file — encrypt disks, lock screens, follow ICT endpoint policy.
 
 ---

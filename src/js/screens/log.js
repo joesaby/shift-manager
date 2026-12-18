@@ -26,7 +26,7 @@ export function vLog() {
     if (e && e.snap) {
       const snap = e.snap.savedBy || !e.savedBy ? e.snap : { ...e.snap, savedBy: e.savedBy };
       const sub = e.savedBy ? `Saved by ${esc(e.savedBy)}` : "";
-      return `${ph("Saved rota", sub, `<button class="btn btn-outline" data-act="backLog">Back to log</button>${editBtn(e, "btn-outline")}<button class="btn btn-primary" data-act="print">Print in colour</button>`)}<div class="overflow-x-auto">${rotaHTML(snap)}</div>`;
+      return `${ph("Saved rota", sub, `<button class="btn btn-outline" data-act="backLog">Back to log</button>${editBtn(e, "btn-outline")}<button class="btn btn-primary" data-act="print">Print in colour</button><button class="btn btn-outline btn-primary" data-act="savePdf" title="Save as a PDF file, no printer needed">Save as PDF</button>`)}<div class="overflow-x-auto">${rotaHTML(snap)}</div>`;
     }
   }
   const rows = log.slice().reverse().map((e) => {

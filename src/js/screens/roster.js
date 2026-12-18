@@ -11,6 +11,7 @@ import { buildSnapshot, overtimeLabel, saveRoster as persistRoster, isRosterUnsa
 import { generate as generateRoster, swapPeople, assignRoleToPerson, assignParkedRole, unassignPerson, canTakeParkedRole, canDropPersonOnPerson } from "../generator.js";
 import { ph, noPeople, printBorders, setPrintBorders, tallyLabels, toggleTallyLabel } from "../ui-kit.js";
 import { logAudit } from "../audit.js";
+import { exportPdf } from "../pdfexport.js";
 import { LOGO_DATA_URI } from "../../assets/logo.js";
 
 export function rosterWarn(d, rid, pid) {
@@ -81,6 +82,7 @@ export function vRos() {
   const printBtn = unsaved
     ? `<button class="btn btn-sm btn-primary" data-act="saveAndPrint">Save &amp; print</button>`
     : `<button class="btn btn-sm btn-primary" data-act="print">Print in colour</button>`;
+  const pdfBtn = `<button class="btn btn-sm btn-outline btn-primary" data-act="savePdf" title="Save the roster as a PDF file, no printer needed">Save as PDF</button>`;
   const bordersToggle = `<label class="label cursor-pointer gap-2 py-0" title="Print black grid lines around every cell"><input type="checkbox" class="checkbox checkbox-sm" data-act="togglePrintBorders"${printBorders() ? " checked" : ""}><span class="label-text text-sm">Black borders</span></label>`;
   const tally = tallyLabels();
   const tallyMenu = `<span class="tally-wrap"><button type="button" class="btn btn-sm btn-outline" data-act="toggleTallyMenu" aria-expanded="${!!S.ui.tallyOpen}">Tally${tally.length ? " (" + tally.length + ")" : ""} ▾</button>${S.ui.tallyOpen
@@ -93,7 +95,7 @@ export function vRos() {
       return `<td class="p-1 text-center text-xs">${tally.map((l) => `<div class="tally-line" style="background:${SBG[l]}"><span>${esc(l)}</span> <b>${c[l] || 0}</b></div>`).join("")}</td>`;
     }).join("")}</tr></tfoot>`
     : "";
-  const actionsBar = `${unsavedBadge}${genBtn}<button class="btn btn-sm btn-outline btn-primary" data-act="saveRoster">Save roster</button>${tallyMenu}${bordersToggle}${printBtn}`;
+  const actionsBar = `${unsavedBadge}${genBtn}<button class="btn btn-sm btn-outline btn-primary" data-act="saveRoster">Save roster</button>${tallyMenu}${bordersToggle}${pdfBtn}${printBtn}`;
 
   const unit = (unitName() || "").trim();
   const firstDay = snap.days[0]; const lastDay = snap.days[snap.days.length - 1];
@@ -107,7 +109,7 @@ export function vRos() {
 
   /* H59: outside the sticky/clipped day header so Print day is always visible. */
   const dayPrintBar = `<div class="no-print day-print-bar" role="group" aria-label="Print day briefing"><span class="day-print-bar-label">Briefing sheet</span>${snap.days.map((d, i) =>
-    `<button type="button" class="btn btn-sm btn-outline btn-primary day-print-btn" data-act="printDay" data-d="${i}" title="Print ${esc(d.label)} sorted by role">Print ${esc(d.label)}</button>${notesForDay(i).length ? `<button type="button" class="btn btn-sm btn-ghost day-notes-btn" data-act="dayNotes" data-d="${i}" title="${notesForDay(i).length} note${notesForDay(i).length === 1 ? "" : "s"} for ${esc(d.label)}: view or edit" aria-label="Notes for ${esc(d.label)}">${icon("note")}<span>${notesForDay(i).length}</span></button>` : ""}`
+    `<button type="button" class="btn btn-sm btn-outline btn-primary day-print-btn" data-act="printDay" data-d="${i}" title="Print ${esc(d.label)} sorted by role">Print ${esc(d.label)}</button><button type="button" class="btn btn-sm btn-ghost day-print-btn" data-act="pdfDay" data-d="${i}" title="Save ${esc(d.label)} briefing sheet as a PDF file">PDF</button>${notesForDay(i).length ? `<button type="button" class="btn btn-sm btn-ghost day-notes-btn" data-act="dayNotes" data-d="${i}" title="${notesForDay(i).length} note${notesForDay(i).length === 1 ? "" : "s"} for ${esc(d.label)}: view or edit" aria-label="Notes for ${esc(d.label)}">${icon("note")}<span>${notesForDay(i).length}</span></button>` : ""}`
   ).join("")}<button type="button" class="btn btn-sm btn-outline day-note-btn" data-act="openNote" title="Add a note to a shift — shown on that day's briefing sheet, not on the printed roster">Create note</button></div>`;
   const parkingRow = `<tr class="unalloc-row parking-row no-print"><td class="p-2 text-xs font-semibold stickycol"><span class="opacity-70">Parking lot</span></td><td class="numcol p-1" colspan="2"></td>${snap.days.map((day, d) => {
     const items = vacatedEssential(d);
@@ -228,6 +230,14 @@ function runGenerate() {
    (fires when the print dialog / preview closes) and before any other print. No timer: a print preview can stay
    open for minutes, and redrawing under it would blank the preview. */
 let endDayBriefPrint = null;
+async function runPdf(html, landscape) {
+  if (!html) { toast("Nothing to save as PDF here."); return; }
+  const unit = (unitName() || "").trim();
+  try {
+    await exportPdf(html, { landscape, title: (unit ? unit + " " : "") + "duty detail " + new Date().toISOString().slice(0, 10) });
+    toast("PDF saved to your Downloads folder");
+  } catch (e) { toast("Could not make the PDF. Use Print instead."); }
+}
 function finishDayBriefPrint() {
   if (endDayBriefPrint) endDayBriefPrint();
 }
@@ -243,6 +253,17 @@ export const actions = {
     );
   },
   print: () => { finishDayBriefPrint(); window.print(); },
+  /* H89: Save as PDF from the current #printArea (Roster, Log view); no print dialog needed. */
+  savePdf: () => {
+    finishDayBriefPrint();
+    if (isRosterUnsaved() && S.ui.screen === "ros") { persistRoster(); toast("Roster saved"); }
+    setTimeout(() => runPdf(document.getElementById("printArea") && document.getElementById("printArea").outerHTML, true), 50);
+  },
+  pdfDay: (a) => {
+    const brief = buildDayBrief(+a.d);
+    if (!brief.rows.length) { toast("Nobody assigned for that day."); return; }
+    runPdf(dayBriefHTML(brief), false);
+  },
   printDay: (a) => {
     const d = +a.d;
     const brief = buildDayBrief(d);
