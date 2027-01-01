@@ -1,7 +1,7 @@
 import { esc, revealDelta, edgeScrollSpeed } from "./util.js";
 import { S, setRenderer, loadLocal, wireFileInput, applyLoaded, tryLoadMockData, touch, setOnDataChanged, toast } from "./state.js";
 import { shell, vSelModal, vBulk, vNote, vSuggest, vConfirm, vNamePrompt, printBorders } from "./ui-kit.js";
-import { tryRestoreWorkspace, hasWorkspace, readWorkspaceData, writeWorkspaceData } from "./workspace.js";
+import { tryRestoreWorkspace, hasWorkspace, readWorkspaceData, writeWorkspaceData, disconnectWorkspace, lastWorkspaceError } from "./workspace.js";
 import { logAudit } from "./audit.js";
 import { isRosterUnsaved, stampPrintTime } from "./snapshot.js";
 import { swapPeople, assignParkedRole, canTakeParkedRole, canDropPersonOnPerson, adjacentPersonId } from "./generator.js";
@@ -164,12 +164,18 @@ function isLiveTypingTarget(el) {
    connected, debounce writes to it so rapid edits (typing a name, ticking boxes)
    become one file write and one audit line, not one per keystroke. */
 let saveTimer = null;
+let saveFailShown = false;
 setOnDataChanged(() => {
   if (!hasWorkspace()) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
     const ok = await writeWorkspaceData(JSON.stringify(S.data, null, 2));
-    if (!ok) return;
+    if (!ok) {
+      /* Say so once per run of failures (a drive that dropped would otherwise fail silently). */
+      if (!saveFailShown) { saveFailShown = true; toast("Could not save to the data folder (" + lastWorkspaceError() + "). Your changes are kept in this browser. Check the drive is connected, or use Save file."); }
+      return;
+    }
+    saveFailShown = false;
     S.dirty = false;
     logAudit("DATA_SAVED", "workspace autosave");
     /* Do not remount while the manager is typing — that steals the caret. */
@@ -376,13 +382,21 @@ document.addEventListener("keydown", (e) => {
 
 window.addEventListener("beforeunload", (e) => { if (S.dirty || isRosterUnsaved()) { e.preventDefault(); e.returnValue = ""; } });
 
+let bootReadError = "";
 async function boot() {
   wireFileInput();
 
   const ws = await tryRestoreWorkspace();
   if (ws === "granted") {
     S.ui.wsStatus = "connected";
-    const text = await readWorkspaceData();
+    let text = null;
+    try { text = await readWorkspaceData(); }
+    catch (e) {
+      /* Drive offline / no access: do NOT treat it as an empty folder (autosave would overwrite it). */
+      disconnectWorkspace();
+      S.ui.wsStatus = "reconnect";
+      bootReadError = (e && e.name) || "Error";
+    }
     if (text) {
       applyLoaded(text, null, "workspace data file");
       render();
@@ -403,6 +417,7 @@ async function boot() {
 
   if (loadLocal()) S.dirty = false;
   render();
+  if (bootReadError) toast("Could not read the data folder (" + bootReadError + "). Check the drive is connected, then press Reconnect. Nothing was changed.");
 }
 boot();
 

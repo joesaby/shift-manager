@@ -2,7 +2,7 @@ import { uid, LKEY } from "./util.js";
 import { navCollapsed, setNavCollapsed } from "./ui-kit.js";
 import { S, touch, toast, askConfirm, openFile, saveFile, applyLoaded } from "./state.js";
 import { D, emptyData, qualifyEveryone } from "./model.js";
-import { pickWorkspace, reconnectWorkspace, hasWorkspace, readWorkspaceData } from "./workspace.js";
+import { pickWorkspace, reconnectWorkspace, hasWorkspace, readWorkspaceData, disconnectWorkspace } from "./workspace.js";
 import { setSessionUser, getSessionUser, logAudit } from "./audit.js";
 
 export const actions = {
@@ -43,13 +43,13 @@ export const actions = {
       await pickWorkspace();
       if (!getSessionUser()) { S.ui.namePrompt = { pending: "connect" }; return; }
       await afterWorkspaceConnected();
-    } catch (e) { if (e && e.name !== "AbortError") toast("Could not open that folder."); }
+    } catch (e) { if (e && e.name !== "AbortError") toast("Could not open that folder (" + (e.name || "Error") + "). Try a new sub-folder inside it, not the drive itself."); }
   },
   changeFolder: async () => {
     try {
       await pickWorkspace();
       await afterWorkspaceConnected();
-    } catch (e) { if (e && e.name !== "AbortError") toast("Could not open that folder."); }
+    } catch (e) { if (e && e.name !== "AbortError") toast("Could not open that folder (" + (e.name || "Error") + "). Try a new sub-folder inside it, not the drive itself."); }
   },
   reconnectFolder: async () => {
     const ok = await reconnectWorkspace();
@@ -72,7 +72,15 @@ export const actions = {
 
 async function afterWorkspaceConnected() {
   S.ui.wsStatus = "connected";
-  const text = await readWorkspaceData();
+  let text = null;
+  try { text = await readWorkspaceData(); }
+  catch (e) {
+    /* Unreadable (drive offline, no access): stay disconnected so nothing is overwritten. */
+    disconnectWorkspace();
+    S.ui.wsStatus = "none";
+    toast("Could not read that folder (" + ((e && e.name) || "Error") + "). Check the drive is connected and you can open it in File Explorer, then choose it again. Nothing was changed.");
+    return;
+  }
   if (text) {
     applyLoaded(text, null, "workspace data file");
   } else {
