@@ -172,6 +172,7 @@ export function vStart() {
         <ol class="list-decimal ml-5 space-y-2">
           <li><b>Give the shared folder a drive letter.</b> In File Explorer click <b>This PC</b>, then the three dots <b>(…)</b> and <b>Map network drive</b>. Pick a letter (for example Z:), paste the folder's path and click <b>Finish</b>.</li>
           <li><b>SharePoint or Teams library instead?</b> Open the library in the browser and click <b>Sync</b>. It then appears in File Explorer under <b>OneDrive - your organisation</b>. Right-click the folder and choose <b>Always keep on this device</b>.</li>
+          <li><b>Already have a network drive in Windows?</b> Choose folder opens the normal Windows folder window. Click the drive in the left-hand list, or paste the network path (for example <code>\\\\server\\share\\folder</code>) into the address bar at the top of that window and press Enter. The app cannot take a pasted link itself: the browser only lets you pick a folder in that window. It remembers the last place you used.</li>
           <li>Inside that drive or synced folder, <b>make a new folder for the unit</b> (for example <i>Unit D data</i>) and click <b>Choose folder</b> on that new folder, not on the drive or library itself.</li>
           <li>Still refused? Use <b>Save file</b> and <b>Open file</b> and save into the shared folder instead.</li>
         </ol>

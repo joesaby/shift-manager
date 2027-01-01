@@ -68,9 +68,10 @@ export async function reconnectWorkspace() {
   dirHandle = h; return true;
 }
 
-/* Must be called from a user gesture - opens the folder picker. */
+/* Must be called from a user gesture - opens the folder picker. A page cannot pass a path or URL to the
+   picker (browser rule); `id` only makes it reopen where it was last used, e.g. on a network drive. */
 export async function pickWorkspace() {
-  const h = await window.showDirectoryPicker({ mode: "readwrite" });
+  const h = await window.showDirectoryPicker({ id: "shiftManagerUnit", mode: "readwrite" });
   const perm = await h.requestPermission({ mode: "readwrite" });
   if (perm !== "granted") throw new Error("permission-denied");
   dirHandle = h;

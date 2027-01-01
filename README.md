@@ -19,6 +19,7 @@ Data stays in that folder (`shift-manager-data.json`, `backups/`, `logs/`). You 
 Keep `shift-manager.html` on the laptop (for example the Desktop), not inside the shared location, and keep the **data folder** in the shared location.
 
 - **Choose folder** needs a real folder on the computer. It cannot open a web address (`https://…`) or a `\\server@SSL\…` WebDAV path typed in, and Edge/Chrome refuse some locations with "Can't open this folder because it contains system files" (drive or share roots, and Documents/Desktop-type folders).
+- **Network drive already in Windows?** **Choose folder** opens the normal Windows folder window: click the drive on the left, or paste the network path (for example `\\server\share\folder`) into its address bar and press Enter, then pick a sub-folder. The app itself cannot accept a pasted path or link; that is a browser rule. The picker reopens where it was last used.
 - **Give the library a drive letter first.** In File Explorer choose **This PC → Map network drive**, pick a letter, and paste the library folder's path. Then **Choose folder** from that drive letter.
 - **SharePoint / Teams library:** click **Sync** in the library so it appears under `OneDrive - <your organisation>` in Explorer, then right-click the folder and choose **Always keep on this device**.
 - Either way, create a sub-folder for the unit (for example `Unit D data`) and choose **that sub-folder**, not the drive, library or its top folder.

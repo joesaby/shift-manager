@@ -248,7 +248,7 @@ A **newly created role** (Add role, or Paste many on Roles) starts with **everyo
 
 **H27** — Folder audit lines under `logs/YYYY/MM/DD/audit_log.txt` for milestones
 
-**H90** — **Shared-drive help on Home.** A collapsible **Keeping the data on a shared drive or SharePoint** block (`start.js`, `.home-details`, before Tips) tells a manager to keep the HTML on the computer and only the data folder in the shared place, to give it a drive letter (File Explorer → This PC → … → Map network drive) or **Sync** a SharePoint / Teams library and choose **Always keep on this device**, to pick a new sub-folder rather than a drive or library root (the browser's "contains system files" refusal), and to fall back to Save file / Open file. Text only; the folder picker is unchanged (`showDirectoryPicker` cannot take a URL)
+**H90** — **Shared-drive help on Home.** A collapsible **Keeping the data on a shared drive or SharePoint** block (`start.js`, `.home-details`, before Tips) tells a manager to keep the HTML on the computer and only the data folder in the shared place, to give it a drive letter (File Explorer → This PC → … → Map network drive) or **Sync** a SharePoint / Teams library and choose **Always keep on this device**, to pick a new sub-folder rather than a drive or library root (the browser's "contains system files" refusal), a line for a drive already mounted in Windows (click it, or paste its path in the folder window's address bar; the page itself cannot pass a path), and to fall back to Save file / Open file. The folder picker only gains `id: "shiftManagerUnit"` so it reopens at the last-used place (`showDirectoryPicker` cannot take a path or URL)
 
 ---
 
