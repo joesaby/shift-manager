@@ -16,6 +16,11 @@ const BACKUP_PREV = "shift-manager-data.prev.json";
 const MAX_DATED_BACKUPS = 10;
 
 let dirHandle = null;
+let lastError = "";
+/* Name of the browser error behind the last failed save ("" when the last save worked). */
+export const lastWorkspaceError = () => lastError;
+/* Test seam: the folder handle normally comes from the picker / IndexedDB, which Node tests don't have. */
+export function setWorkspaceHandleForTest(h) { dirHandle = h; lastError = ""; }
 
 export const supportsWorkspace = () => typeof window.showDirectoryPicker === "function";
 export const hasWorkspace = () => !!dirHandle;
@@ -68,9 +73,10 @@ export async function reconnectWorkspace() {
   dirHandle = h; return true;
 }
 
-/* Must be called from a user gesture - opens the folder picker. */
+/* Must be called from a user gesture - opens the folder picker. A page cannot pass a path or URL to the
+   picker (browser rule); `id` only makes it reopen where it was last used, e.g. on a network drive. */
 export async function pickWorkspace() {
-  const h = await window.showDirectoryPicker({ mode: "readwrite" });
+  const h = await window.showDirectoryPicker({ id: "shiftManagerUnit", mode: "readwrite" });
   const perm = await h.requestPermission({ mode: "readwrite" });
   if (perm !== "granted") throw new Error("permission-denied");
   dirHandle = h;
@@ -80,27 +86,33 @@ export async function pickWorkspace() {
 
 export function disconnectWorkspace() { dirHandle = null; }
 
+/* Returns the saved JSON text, or null when the folder is new (nothing saved there yet).
+   Any other failure (drive offline, no permission, network hiccup) is thrown: treating it as
+   "empty folder" would let the next autosave overwrite real data. */
 export async function readWorkspaceData() {
   if (!dirHandle) return null;
   try {
     const fh = await dirHandle.getFileHandle(DATA_FILE, { create: false });
     return await (await fh.getFile()).text();
-  } catch (e) { /* main missing — try backups below */ }
+  } catch (e) {
+    if (!e || e.name !== "NotFoundError") throw e;
+    /* main missing — try backups below */
+  }
+  let bak;
+  try { bak = await dirHandle.getDirectoryHandle(BACKUP_DIR, { create: false }); }
+  catch (e) { if (e && e.name === "NotFoundError") return null; throw e; }
   try {
-    const bak = await dirHandle.getDirectoryHandle(BACKUP_DIR, { create: false });
-    try {
-      const prev = await bak.getFileHandle(BACKUP_PREV, { create: false });
-      return await (await prev.getFile()).text();
-    } catch (e2) { /* no .prev */ }
-    const names = [];
-    for await (const [name, handle] of bak.entries()) {
-      if (handle.kind === "file" && /^shift-manager-data-\d{8}-\d{6}\.json$/.test(name)) names.push(name);
-    }
-    names.sort();
-    if (!names.length) return null;
-    const fh = await bak.getFileHandle(names[names.length - 1], { create: false });
-    return await (await fh.getFile()).text();
-  } catch (e) { return null; }
+    const prev = await bak.getFileHandle(BACKUP_PREV, { create: false });
+    return await (await prev.getFile()).text();
+  } catch (e2) { if (!e2 || e2.name !== "NotFoundError") throw e2; }
+  const names = [];
+  for await (const [name, handle] of bak.entries()) {
+    if (handle.kind === "file" && /^shift-manager-data-\d{8}-\d{6}\.json$/.test(name)) names.push(name);
+  }
+  names.sort();
+  if (!names.length) return null;
+  const fh = await bak.getFileHandle(names[names.length - 1], { create: false });
+  return await (await fh.getFile()).text();
 }
 
 async function writeTextFile(dir, name, text) {
@@ -140,8 +152,9 @@ export async function writeWorkspaceData(json) {
   try {
     await rotateBackups(json);
     await writeTextFile(dirHandle, DATA_FILE, json);
+    lastError = "";
     return true;
-  } catch (e) { return false; }
+  } catch (e) { lastError = (e && e.name) || "Error"; return false; }
 }
 
 async function auditDir() {
